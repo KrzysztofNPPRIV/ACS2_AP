@@ -3,8 +3,6 @@
 
 #include "Appl/HMI/WindowMain/WindowMain.h"
 
-#include <QObject>
-
 namespace HMI
 {
   class WindowFrameworkMain : public WindowMain
@@ -15,10 +13,9 @@ namespace HMI
       Q_DISABLE_COPY(WindowFrameworkMain)
 
     public:
-      explicit WindowFrameworkMain(QWidget *parent) noexcept;
-      virtual ~WindowFrameworkMain() noexcept;
+      explicit WindowFrameworkMain(QWidget *parent);
 
-      static void bmpPathFolderSet(QString bmpPathFolder) noexcept;
+      static void bmpFolderPathSet(QString bmpFolderPath);
 
     protected:
       static constexpr qint32 sizeX = 1920;
@@ -26,7 +23,8 @@ namespace HMI
       static constexpr qint32 posX = 0;
       static constexpr qint32 posY = 0;
 
-      static QString bmpPathFolder;
+    private:
+      static QString bmpFolderPath;
   };
 }
 #endif // WINDOWFRAMEWORKMAIN_H

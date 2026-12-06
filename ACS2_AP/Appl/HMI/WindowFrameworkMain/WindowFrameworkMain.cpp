@@ -1,29 +1,29 @@
 #include "WindowFrameworkMain.h"
 
+#include <stdexcept>
+
 namespace HMI
 {
 
-  QString WindowFrameworkMain::bmpPathFolder{};
+  QString WindowFrameworkMain::bmpFolderPath{};
 
-  HMI::WindowFrameworkMain::WindowFrameworkMain(QWidget *parent) noexcept
-      : WindowMain{parent,
-                   bmpPathFolder,
-                   sizeX,
-                   sizeY,
-                   posX,
-                   posY}
+  WindowFrameworkMain::WindowFrameworkMain(QWidget *parent)
+    : WindowMain{parent,
+                 bmpFolderPath,
+                 sizeX,
+                 sizeY,
+                 posX,
+                 posY}
   {
-
+    if (bmpFolderPath.isEmpty())
+    {
+      throw std::runtime_error("Bitmap folder path is empty");
+    }
   }
 
-  HMI::WindowFrameworkMain::~WindowFrameworkMain() noexcept
+  void WindowFrameworkMain::bmpFolderPathSet(QString bmpFolderPath)
   {
-
-  }
-
-  void WindowFrameworkMain::bmpPathFolderSet(QString bmpPathFolder) noexcept
-  {
-    WindowFrameworkMain::bmpPathFolder = bmpPathFolder;
+    WindowFrameworkMain::bmpFolderPath = std::move(bmpFolderPath);
   }
 
 }

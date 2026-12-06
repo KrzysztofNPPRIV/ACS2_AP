@@ -29,7 +29,7 @@ namespace HMI
 
     emit print("HMIManager start");
 
-    WindowFrameworkMain::bmpPathFolderSet(bmpPathFolder);
+    WindowFrameworkMain::bmpFolderPathSet(bmpPathFolder);
 
     windowHome = new WindowHome{nullptr};
 

@@ -1,5 +1,7 @@
 #include "Timer.h"
 
+#include <stdexcept>
+
 namespace ApplUtils
 {
   Timer::Timer(qint32 msec, std::function<void()> func, Type type, QObject *parent)
