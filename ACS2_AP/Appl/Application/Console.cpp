@@ -3,66 +3,66 @@
 #include <QDateTime>
 #include <QDir>
 #include <iostream>
+#include <stdexcept>
 
 namespace Appl
 {
 
-  Console::Console(QObject *parent, QString filePath) noexcept
-    : QObject{parent}, filePath{filePath}
+  Console::Console(QObject *parent, QString filePath)
+    : QObject{parent},
+      filePath{filePath},
+      fileCounter{0}
   {
-    file = nullptr;
-    fileCounter = 0;
     init();
   }
 
-  Console::~Console() noexcept
+  void Console::init()
   {
-
-  }
-
-  void Console::init() noexcept
-  {
-    if (file == nullptr)
+    if (!file.get())
     {
-      filePath += "/" + QDateTime::currentDateTime().toString("yy.MM.dd") + "/" + QDateTime::currentDateTime().toString("hh.mm.ss");
+      filePath += "/" + QDateTime::currentDateTime().toString("yy.MM.dd/hh.mm.ss");
       QDir folder{filePath};
-      folder.mkpath(".");
-      createFile();
+      if (folder.mkpath("."))
+      {
+        createFile();
+      }
+      else
+      {
+        throw std::runtime_error("Console mkpath failure");
+      }
     }
   }
 
-  void Console::createFile() noexcept
+  void Console::createFile()
   {
-    if (file == nullptr)
+    if (!file.get())
     {
       QDir pathDir(filePath);
       if (pathDir.exists())
       {
         ++fileCounter;
-        file = new QFile(filePath + "/ACS2_" + QString::number(fileCounter) + ".log");
+        file.reset(new QFile(filePath + "/ACS2_" + QString::number(fileCounter) + ".log"));
       }
     }
   }
 
-  void Console::print(QString text) noexcept
+  void Console::print(QString text)
   {
-    QDateTime currentDateTime = QDateTime::currentDateTime();
-    std::string dateTime = currentDateTime.toString("yyyy.MM.dd hh:mm:ss").toUtf8().constData();
-    std::string srcUtf8 = text.toUtf8().constData();
-    std::cout << dateTime + " " + srcUtf8 + "\r\n";
+    const QString line = QDateTime::currentDateTime().toString("yyyy.MM.dd hh:mm:ss") + " " + text;
+    const QByteArray utf8Line = line.toUtf8();
+    std::cout << utf8Line.constData() << "\r\n";
 
-    if (file != nullptr)
+    if (file)
     {
-      QString log = currentDateTime.toString("yyyy.MM.dd hh:mm:ss") + " " + text + "\n";
       if (file->open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Append))
       {
-        file->write(log.toUtf8());
+        file->write(utf8Line);
+        file->write("\n");
         file->close();
 
         if (file->size() > maxFileSize)
         {
-          delete file;
-          file = nullptr;
+          file.reset();
           createFile();
         }
       }

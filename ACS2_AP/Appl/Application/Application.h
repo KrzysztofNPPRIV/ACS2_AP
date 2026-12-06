@@ -8,6 +8,7 @@
 #include <QApplication>
 #include <QString>
 #include <QMap>
+#include <memory>
 
 namespace Appl
 {
@@ -19,8 +20,7 @@ namespace Appl
       Q_DISABLE_COPY(Application)
 
     public:
-      explicit Application(QObject *parent) noexcept;
-      virtual ~Application() noexcept;
+      explicit Application(QObject *parent);
 
       int start(int argc, char *argv[]);
 
@@ -29,18 +29,18 @@ namespace Appl
 
       struct Argument
       {
-        const qint32 index;
+        qint32 index;
         QString text;
       };
 
       static constexpr qint32 numberOfArguments = static_cast<qint32>(ArgumentType::End) + 1;
 
-      QString argumentGet(ArgumentType argumentType) const noexcept;
+      QString argumentGet(ArgumentType argumentType) const;
 
-      QApplication *appl;
-      QMap<ArgumentType, Argument *> argument;
-      Console *console;
-      HMI::HMIManager *hmiManager;
+      std::unique_ptr<QApplication> appl;
+      QMap<ArgumentType, Argument> argument;
+      std::unique_ptr<Console> console;
+      std::unique_ptr<HMI::HMIManager> hmiManager;
 
     signals:
       void print(QString text);

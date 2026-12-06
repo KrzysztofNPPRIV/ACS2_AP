@@ -4,7 +4,7 @@
 #include <QObject>
 #include <QString>
 #include <QFile>
-#include <QProcess>
+#include <memory>
 
 namespace Appl
 {
@@ -16,21 +16,20 @@ namespace Appl
       Q_DISABLE_COPY(Console)
 
     public:
-      explicit Console(QObject *parent, QString filePath) noexcept;
-      virtual ~Console() noexcept;
+      explicit Console(QObject *parent, QString filePath);
 
     private:
-      void init() noexcept;
-      void createFile() noexcept;
+      void init();
+      void createFile();
 
       static constexpr quint32 maxFileSize = 10000000;
 
       QString filePath;
-      QFile *file;
+      std::unique_ptr<QFile> file;
       quint32 fileCounter;
 
     public slots:
-      void print(QString text) noexcept;
+      void print(QString text);
   };
 }
 #endif // CONSOLE_H

@@ -3,23 +3,15 @@
 namespace Appl
 {
 
-  Application::Application(QObject *parent) noexcept
+  Application::Application(QObject *parent)
     : QObject{parent},
       argument
       {
-        { Application::ArgumentType::BmpPathFolder,   new Argument{ .index = static_cast<qint32>(ArgumentType::BmpPathFolder) + 1, .text = "" } },
-        { Application::ArgumentType::LogPathFolder,   new Argument{ .index = static_cast<qint32>(ArgumentType::LogPathFolder) + 1, .text = "" } }
+        { Application::ArgumentType::BmpPathFolder,   { static_cast<qint32>(ArgumentType::BmpPathFolder) + 1, "" } },
+        { Application::ArgumentType::LogPathFolder,   { static_cast<qint32>(ArgumentType::LogPathFolder) + 1, "" } }
       }
   {
-    appl = nullptr;
-    console = nullptr;
-    hmiManager = nullptr;
-  }
 
-  Application::~Application() noexcept
-  {
-    delete console;
-    delete hmiManager;
   }
 
   int Application::start(int argc, char *argv[])
@@ -28,38 +20,33 @@ namespace Appl
     {
       if (appl == nullptr)
       {
-        QApplication appl{argc, argv};
-        this->appl = &appl;
+        appl.reset(new QApplication{argc, argv});
 
         if (argc == numberOfArguments)
         {
           for (auto iter = argument.begin(); iter != argument.end(); ++iter)
           {
-            iter.value()->text = argv[iter.value()->index];
+            iter.value().text = QString::fromLocal8Bit(argv[iter.value().index]);
           }
 
-          console = new Console{nullptr, argumentGet(Application::ArgumentType::LogPathFolder)};
-          hmiManager = new HMI::HMIManager{nullptr};
+          console.reset(new Console{nullptr, argumentGet(Application::ArgumentType::LogPathFolder)});
+          hmiManager.reset(new HMI::HMIManager{nullptr});
 
           connect(this,
                   SIGNAL(print(QString)),
-                  console,
+                  console.get(),
                   SLOT(print(QString)));
 
-          connect(hmiManager,
+          connect(hmiManager.get(),
                   SIGNAL(print(QString)),
-                  console,
+                  console.get(),
                   SLOT(print(QString)));
 
           emit print("Application start");
 
           hmiManager->start(argumentGet(Application::ArgumentType::BmpPathFolder));
 
-          return appl.exec();
-        }
-        else
-        {
-          appl.exit(1);
+          return appl->exec();
         }
       }
     }
@@ -67,15 +54,14 @@ namespace Appl
     {
       QString exception = QString::fromUtf8(e.what());
       emit print("Exception: " + exception);
-      appl->exit(1);
     }
 
     return 1;
   }
 
-  QString Application::argumentGet(ArgumentType argumentType) const noexcept
+  QString Application::argumentGet(ArgumentType argumentType) const
   {
-    return argument[argumentType]->text;
+    return argument.value(argumentType).text;
   }
 
 }
