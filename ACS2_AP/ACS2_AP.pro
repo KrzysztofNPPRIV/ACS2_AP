@@ -16,8 +16,7 @@ SOURCES += \
     Appl/HMI/WindowFrameworkMain/WindowFrameworkMain.cpp \
     Appl/HMI/WindowHome/WindowHome.cpp \
     Appl/HMI/WindowMain/WindowMain.cpp \
-    main.cpp \
-    mainwindow.cpp
+    main.cpp
 
 HEADERS += \
     Appl/ApplUtils/Timer/Timer.h \
@@ -26,12 +25,10 @@ HEADERS += \
     Appl/HMI/HMIManager/HMIManager.h \
     Appl/HMI/WindowFrameworkMain/WindowFrameworkMain.h \
     Appl/HMI/WindowHome/WindowHome.h \
-    Appl/HMI/WindowMain/WindowMain.h \
-    mainwindow.h
+    Appl/HMI/WindowMain/WindowMain.h
 
 FORMS += \
-    Appl/HMI/WindowMain/WindowMain.ui \
-    mainwindow.ui
+    Appl/HMI/WindowMain/WindowMain.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
