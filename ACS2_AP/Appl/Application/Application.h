@@ -22,7 +22,7 @@ namespace Appl
       explicit Application(QObject *parent) noexcept;
       virtual ~Application() noexcept;
 
-      int start(int argc, char *argv[]) noexcept;
+      int start(int argc, char *argv[]);
 
     private:
       enum class ArgumentType { BmpPathFolder, LogPathFolder, End };
@@ -34,6 +34,8 @@ namespace Appl
       };
 
       static constexpr qint32 numberOfArguments = static_cast<qint32>(ArgumentType::End) + 1;
+
+      QString argumentGet(ArgumentType argumentType) const noexcept;
 
       QApplication *appl;
       QMap<ArgumentType, Argument *> argument;

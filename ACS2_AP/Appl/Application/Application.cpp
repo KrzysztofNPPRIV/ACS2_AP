@@ -1,5 +1,4 @@
 #include "Application.h"
-#include "mainwindow.h"
 
 namespace Appl
 {
@@ -23,49 +22,60 @@ namespace Appl
     delete hmiManager;
   }
 
-  int Application::start(int argc, char *argv[]) noexcept
+  int Application::start(int argc, char *argv[])
   {
-    if (appl == nullptr)
+    try
     {
-      QApplication appl{argc, argv};
-      this->appl = &appl;
-
-      if (argc == numberOfArguments)
+      if (appl == nullptr)
       {
-        for (auto iter = argument.begin(); iter != argument.end(); ++iter)
+        QApplication appl{argc, argv};
+        this->appl = &appl;
+
+        if (argc == numberOfArguments)
         {
-          iter.value()->text = argv[iter.value()->index];
+          for (auto iter = argument.begin(); iter != argument.end(); ++iter)
+          {
+            iter.value()->text = argv[iter.value()->index];
+          }
+
+          console = new Console{nullptr, argumentGet(Application::ArgumentType::LogPathFolder)};
+          hmiManager = new HMI::HMIManager{nullptr};
+
+          connect(this,
+                  SIGNAL(print(QString)),
+                  console,
+                  SLOT(print(QString)));
+
+          connect(hmiManager,
+                  SIGNAL(print(QString)),
+                  console,
+                  SLOT(print(QString)));
+
+          emit print("Application start");
+
+          hmiManager->start(argumentGet(Application::ArgumentType::BmpPathFolder));
+
+          return appl.exec();
         }
-
-        console = new Console{nullptr, argument[Application::ArgumentType::LogPathFolder]->text};
-        hmiManager = new HMI::HMIManager{nullptr};
-
-        connect(this,
-                SIGNAL(print(QString)),
-                console,
-                SLOT(print(QString)));
-
-        connect(hmiManager,
-                SIGNAL(print(QString)),
-                console,
-                SLOT(print(QString)));
-
-        emit print("Application start");
-
-        hmiManager->start();
-
-        MainWindow w;
-        w.show();
-
-        return appl.exec();
+        else
+        {
+          appl.exit(1);
+        }
       }
-      else
-      {
-        appl.exit(1);
-      }
+    }
+    catch (const std::exception& e)
+    {
+      QString exception = QString::fromUtf8(e.what());
+      emit print("Exception: " + exception);
+      appl->exit(1);
     }
 
     return 1;
+  }
+
+  QString Application::argumentGet(ArgumentType argumentType) const noexcept
+  {
+    return argument[argumentType]->text;
   }
 
 }

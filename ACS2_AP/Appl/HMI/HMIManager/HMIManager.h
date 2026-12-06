@@ -1,6 +1,8 @@
 #ifndef HMIMANAGER_H
 #define HMIMANAGER_H
 
+#include "Appl/HMI/WindowHome/WindowHome.h"
+
 #include <QObject>
 
 namespace HMI
@@ -16,7 +18,13 @@ namespace HMI
       explicit HMIManager(QObject *parent) noexcept;
       virtual ~HMIManager() noexcept;
 
-      void start() noexcept;
+      void start(QString bmpPathFolder);
+
+    private:
+      enum class State { Init, Start };
+
+      State state;
+      WindowHome *windowHome;
 
     signals:
       void print(QString text);

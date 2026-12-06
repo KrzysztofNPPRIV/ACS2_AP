@@ -9,19 +9,28 @@ CONFIG += c++17
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
+    Appl/ApplUtils/Timer/Timer.cpp \
     Appl/Application/Application.cpp \
     Appl/Application/Console.cpp \
     Appl/HMI/HMIManager/HMIManager.cpp \
+    Appl/HMI/WindowFrameworkMain/WindowFrameworkMain.cpp \
+    Appl/HMI/WindowHome/WindowHome.cpp \
+    Appl/HMI/WindowMain/WindowMain.cpp \
     main.cpp \
     mainwindow.cpp
 
 HEADERS += \
+    Appl/ApplUtils/Timer/Timer.h \
     Appl/Application/Application.h \
     Appl/Application/Console.h \
     Appl/HMI/HMIManager/HMIManager.h \
+    Appl/HMI/WindowFrameworkMain/WindowFrameworkMain.h \
+    Appl/HMI/WindowHome/WindowHome.h \
+    Appl/HMI/WindowMain/WindowMain.h \
     mainwindow.h
 
 FORMS += \
+    Appl/HMI/WindowMain/WindowMain.ui \
     mainwindow.ui
 
 # Default rules for deployment.
