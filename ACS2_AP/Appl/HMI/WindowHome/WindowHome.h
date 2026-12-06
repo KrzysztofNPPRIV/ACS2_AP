@@ -3,8 +3,6 @@
 
 #include "Appl/HMI/WindowFrameworkMain/WindowFrameworkMain.h"
 
-#include <QObject>
-
 namespace HMI
 {
   class WindowHome : public WindowFrameworkMain
@@ -15,8 +13,7 @@ namespace HMI
       Q_DISABLE_COPY(WindowHome)
 
     public:
-      explicit WindowHome(QWidget *parent) noexcept;
-      virtual ~WindowHome() noexcept;
+      explicit WindowHome(QWidget *parent);
   };
 }
 #endif // WINDOWHOME_H
