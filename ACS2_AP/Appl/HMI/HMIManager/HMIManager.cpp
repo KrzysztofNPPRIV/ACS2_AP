@@ -1,42 +1,31 @@
 #include "HMIManager.h"
-#include "Appl/HMI/WindowFrameworkMain/WindowFrameworkMain.h"
+
+#include <stdexcept>
 
 namespace HMI
 {
 
-  HMIManager::HMIManager(QObject *parent) noexcept
-    : QObject{parent}
+  HMIManager::HMIManager(QObject *parent)
+    : QObject{parent},
+      state{HMIManager::State::Init}
   {
-    state = HMIManager::State::Init;
+
   }
 
-  HMI::HMIManager::~HMIManager() noexcept
-  {
-    if (state == HMIManager::State::Start)
-    {
-      delete windowHome;
-    }
-  }
-
-  void HMIManager::start(QString bmpPathFolder)
+  void HMIManager::start(QString bmpFolderPath)
   {
     if (state != HMIManager::State::Init)
     {
       throw std::runtime_error("HMIManager double initialization");
     }
 
-    state = HMIManager::State::Start;
-
     emit print("HMIManager start");
 
-    WindowFrameworkMain::bmpFolderPathSet(bmpPathFolder);
+    WindowFrameworkMain::bmpFolderPathSet(std::move(bmpFolderPath));
 
-    windowHome = new WindowHome{nullptr};
+    windowHome.reset(new WindowHome{nullptr});
 
-    if (windowHome == nullptr)
-    {
-      throw std::runtime_error("HMIManager memory allocation failed");
-    }
+    state = HMIManager::State::Start;
 
     windowHome->showWindow();
   }

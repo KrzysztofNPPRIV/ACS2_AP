@@ -3,7 +3,7 @@
 
 #include "Appl/HMI/WindowHome/WindowHome.h"
 
-#include <QObject>
+#include <memory>
 
 namespace HMI
 {
@@ -15,16 +15,15 @@ namespace HMI
       Q_DISABLE_COPY(HMIManager)
 
     public:
-      explicit HMIManager(QObject *parent) noexcept;
-      virtual ~HMIManager() noexcept;
+      explicit HMIManager(QObject *parent);
 
-      void start(QString bmpPathFolder);
+      void start(QString bmpFolderPath);
 
     private:
       enum class State { Init, Start };
 
       State state;
-      WindowHome *windowHome;
+      std::unique_ptr<WindowHome> windowHome;
 
     signals:
       void print(QString text);
