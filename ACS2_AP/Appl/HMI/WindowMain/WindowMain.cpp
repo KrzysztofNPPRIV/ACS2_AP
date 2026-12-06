@@ -1,65 +1,60 @@
 #include "WindowMain.h"
 #include "ui_WindowMain.h"
-
-#include <QTimer>
+#include "Appl/ApplUtils/Timer/Timer.h"
 
 namespace HMI
 {
 
   WindowMain::WindowMain(QWidget *parent,
-                         QString bmpFolderPath,
+                         const QString &bmpFolderPath,
                          qint32 sizeX,
                          qint32 sizeY,
                          qint32 posX,
-                         qint32 posY) noexcept
+                         qint32 posY)
     : QMainWindow(parent),
-      bmpFolderPath{bmpFolderPath + "/"},
+      bmpFolder{bmpFolderPath},
       ui(new Ui::WindowMain),
-      sizeX{sizeX},
-      sizeY{sizeY},
-      posX{posX},
-      posY{posY}
+      state{WindowMain::State::Inactive}
   {
     ui->setupUi(this);
 
     setWindowFlags(Qt::FramelessWindowHint);
     resizeWindow(sizeX, sizeY);
+    move(posX, posY);
 
     setAutoFillBackground(true);
 
     QPalette palette = this->palette();
-    palette.setColor(QPalette::Window, 0xFFFFFF);
+    palette.setColor(QPalette::Window, Qt::white);
     setPalette(palette);
-
-    state = WindowMain::State::Inactive;
   }
 
-  HMI::WindowMain::~WindowMain() noexcept
+  WindowMain::~WindowMain()
   {
     delete ui;
   }
 
-  void HMI::WindowMain::paintEvent(QPaintEvent *event) noexcept
+  void WindowMain::paintEvent(QPaintEvent *event)
   {
-
+    Q_UNUSED(event)
   }
 
-  void HMI::WindowMain::mousePressEvent(QMouseEvent *event) noexcept
+  void WindowMain::mousePressEvent(QMouseEvent *event)
   {
-
+    Q_UNUSED(event)
   }
 
-  void HMI::WindowMain::mouseReleaseEvent(QMouseEvent *event) noexcept
+  void WindowMain::mouseReleaseEvent(QMouseEvent *event)
   {
-
+    Q_UNUSED(event)
   }
 
-  void HMI::WindowMain::mouseMoveEvent(QMouseEvent *event) noexcept
+  void WindowMain::mouseMoveEvent(QMouseEvent *event)
   {
-
+    Q_UNUSED(event)
   }
 
-  void HMI::WindowMain::showWindow() noexcept
+  void WindowMain::showWindow()
   {
     if (state != WindowMain::State::Active)
     {
@@ -68,27 +63,25 @@ namespace HMI
     }
   }
 
-  void HMI::WindowMain::hideWindow() noexcept
+  void WindowMain::hideWindow()
   {
     if (state != WindowMain::State::Inactive)
     {
       state = WindowMain::State::Inactive;
 
-      QTimer::singleShot(hideWindowDelay, [this]()
+      ApplUtils::timerSingleShot(hideWindowDelay, this, [this]()
       {
-        hide();
+        if (state == WindowMain::State::Inactive)
+        {
+          hide();
+        }
       });
     }
   }
 
-  void HMI::WindowMain::resizeWindow(qint32 sizeX, qint32 sizeY) noexcept
+  void WindowMain::resizeWindow(qint32 sizeX, qint32 sizeY)
   {
-    this->sizeX = sizeX;
-    this->sizeY = sizeY;
-
-    setMaximumSize(sizeX, sizeY);
-    setMinimumSize(sizeX, sizeY);
-    setGeometry(posX, posY, sizeX, sizeY);
+    setFixedSize(sizeX, sizeY);
   }
 
 }

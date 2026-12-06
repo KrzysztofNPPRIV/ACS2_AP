@@ -2,6 +2,7 @@
 #define WINDOWMAIN_H
 
 #include <QMainWindow>
+#include <QDir>
 
 namespace Ui {
 class WindowMain;
@@ -18,34 +19,31 @@ namespace HMI
 
     public:
       explicit WindowMain(QWidget *parent,
-                          QString bmpFolderPath,
+                          const QString &bmpFolderPath,
                           qint32 sizeX,
                           qint32 sizeY,
                           qint32 posX,
-                          qint32 posY) noexcept;
-      virtual ~WindowMain() noexcept;
+                          qint32 posY);
+      ~WindowMain() override;
 
-      virtual void paintEvent(QPaintEvent *event) noexcept override;
-      void mousePressEvent(QMouseEvent * event) noexcept override;
-      void mouseReleaseEvent(QMouseEvent * event) noexcept override;
-      void mouseMoveEvent(QMouseEvent * event) noexcept override;
-      virtual void showWindow() noexcept;
-      virtual void hideWindow() noexcept;
-      void resizeWindow(qint32 sizeX, qint32 sizeY) noexcept;
+      void paintEvent(QPaintEvent *event) override;
+      void mousePressEvent(QMouseEvent * event) override;
+      void mouseReleaseEvent(QMouseEvent * event) override;
+      void mouseMoveEvent(QMouseEvent * event) override;
+      virtual void showWindow();
+      virtual void hideWindow();
+      void resizeWindow(qint32 sizeX, qint32 sizeY);
 
     protected:
       static constexpr qint32 hideWindowDelay = 500;
-      const QString bmpFolderPath;
+
+      const QDir bmpFolder;
 
     private:
       enum class State { Inactive, Active };
 
       Ui::WindowMain *ui;
       State state;
-      qint32 sizeX;
-      qint32 sizeY;
-      qint32 posX;
-      qint32 posY;
   };
 }
 #endif // WINDOWMAIN_H
