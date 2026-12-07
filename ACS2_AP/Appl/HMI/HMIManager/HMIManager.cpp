@@ -21,9 +21,7 @@ namespace HMI
 
     emit print("HMIManager start");
 
-    WindowFrameworkMain::bmpFolderPathSet(std::move(bmpFolderPath));
-
-    windowHome.reset(new WindowHome{nullptr});
+    windowHome.reset(new WindowHome{nullptr, bmpFolderPath, WindowMain::WindowType::Window_1920x1200});
 
     state = HMIManager::State::Start;
 
