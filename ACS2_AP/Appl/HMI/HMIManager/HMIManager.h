@@ -2,6 +2,7 @@
 #define HMIMANAGER_H
 
 #include "Appl/HMI/WindowHome/WindowHome.h"
+#include "Appl/Parameters/ParametersManager/ParametersManager.h"
 
 #include <memory>
 
@@ -17,7 +18,7 @@ namespace HMI
     public:
       explicit HMIManager(QObject *parent);
 
-      void start(QString bmpFolderPath);
+      void start(const QString &bmpFolderPath);
 
     private:
       enum class State { Init, Start };
@@ -27,6 +28,10 @@ namespace HMI
 
     signals:
       void print(QString text);
+
+    public slots:
+      void slotVolumePublish(qint8 speakers, qint8 headphones, bool mute);
+      void slotOutputPublish(Parameters::ParametersAudio::OutputType output);
   };
 }
 #endif // HMIMANAGER_H

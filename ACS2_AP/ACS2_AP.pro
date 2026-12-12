@@ -15,6 +15,8 @@ SOURCES += \
     Appl/HMI/HMIManager/HMIManager.cpp \
     Appl/HMI/WindowHome/WindowHome.cpp \
     Appl/HMI/WindowMain/WindowMain.cpp \
+    Appl/Parameters/ParametersAudio/ParametersAudio.cpp \
+    Appl/Parameters/ParametersManager/ParametersManager.cpp \
     main.cpp
 
 HEADERS += \
@@ -23,7 +25,9 @@ HEADERS += \
     Appl/Application/Console.h \
     Appl/HMI/HMIManager/HMIManager.h \
     Appl/HMI/WindowHome/WindowHome.h \
-    Appl/HMI/WindowMain/WindowMain.h
+    Appl/HMI/WindowMain/WindowMain.h \
+    Appl/Parameters/ParametersAudio/ParametersAudio.h \
+    Appl/Parameters/ParametersManager/ParametersManager.h
 
 FORMS += \
 

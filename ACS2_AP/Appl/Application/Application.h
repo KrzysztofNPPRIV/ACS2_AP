@@ -3,6 +3,7 @@
 
 #include "Appl/Application/Console.h"
 #include "Appl/HMI/HMIManager/HMIManager.h"
+#include "Appl/Parameters/ParametersManager/ParametersManager.h"
 
 #include <QObject>
 #include <QApplication>
@@ -35,12 +36,13 @@ namespace Appl
 
       static constexpr qint32 numberOfArguments = static_cast<qint32>(ArgumentType::End) + 1;
 
-      QString argumentGet(ArgumentType argumentType) const;
+      const QString argumentGet(ArgumentType argumentType) const;
 
       std::unique_ptr<QApplication> appl;
       QMap<ArgumentType, Argument> argument;
       std::unique_ptr<Console> console;
       std::unique_ptr<HMI::HMIManager> hmiManager;
+      std::unique_ptr<Parameters::ParametersManager> parametersManager;
 
     signals:
       void print(QString text);

@@ -12,7 +12,7 @@ namespace HMI
 
   }
 
-  void HMIManager::start(QString bmpFolderPath)
+  void HMIManager::start(const QString &bmpFolderPath)
   {
     if (state != HMIManager::State::Init)
     {
@@ -26,6 +26,22 @@ namespace HMI
     state = HMIManager::State::Start;
 
     windowHome->showWindow();
+  }
+
+  void HMIManager::slotVolumePublish(qint8 speakers, qint8 headphones, bool mute)
+  {
+    if (windowHome != nullptr)
+    {
+      windowHome->volumeSet(speakers, headphones, mute);
+    }
+  }
+
+  void HMIManager::slotOutputPublish(Parameters::ParametersAudio::OutputType output)
+  {
+    if (windowHome != nullptr)
+    {
+      windowHome->outputSet(output);
+    }
   }
 
 }

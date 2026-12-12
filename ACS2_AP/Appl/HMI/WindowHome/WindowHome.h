@@ -13,6 +13,10 @@ namespace HMI
 
     public:
       explicit WindowHome(QWidget *parent, const QString &bmpFolderPath, const WindowType windowType);
+      ~WindowHome() override = default;
+
+      void volumeSet(qint8 speakers, qint8 headphones, bool mute);
+      void outputSet(Parameters::ParametersAudio::OutputType output);
 
     protected:
       void paintContent(QPainter &p, const QRect &dirtyRect) override;
@@ -23,6 +27,8 @@ namespace HMI
       static constexpr qint32 clockBoxRefreshPeriod = 50;
 
       void drawTopHeader(QPainter &p);
+      void drawMasterVolumePanel(QPainter &p);
+      QString formatDb(int val) const;
       void clockBoxRefresh();
 
       static const QRectF topHeaderRect;
@@ -30,8 +36,12 @@ namespace HMI
       static const QRectF settingsBtnRect;
       static const QRectF standbyBtnRect;
       static const QRectF clockBox;
+      static const QRectF masterVolumePanelRect;
+      static const QRectF volDownBtnRect;
+      static const QRectF muteBtnRect;
+      static const QRectF volUpBtnRect;
 
-      qint32 clockBoxSecond;
+      qint32 clockBoxMinute;
       ApplUtils::Timer *clockBoxRefreshTimer;
   };
 }

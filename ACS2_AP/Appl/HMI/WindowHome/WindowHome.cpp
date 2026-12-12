@@ -14,13 +14,39 @@ namespace HMI
   const QRectF WindowHome::settingsBtnRect{1510, 54, 166, 56};
   const QRectF WindowHome::standbyBtnRect{1690, 54, 158, 56};
   const QRectF WindowHome::clockBox{755, 54, 410, 56};
+  const QRectF WindowHome::masterVolumePanelRect{44, 156, 1096, 1008};
+  const QRectF WindowHome::volDownBtnRect{76, 1054, 332, 78};
+  const QRectF WindowHome::muteBtnRect{426, 1054, 332, 78};
+  const QRectF WindowHome::volUpBtnRect{776, 1054, 332, 78};
 
   WindowHome::WindowHome(QWidget *parent, const QString &bmpFolderPath, const WindowType windowType)
     : WindowMain{parent, bmpFolderPath, windowType },
-      clockBoxSecond{-1},
+      clockBoxMinute{-1},
       clockBoxRefreshTimer{nullptr}
   {
     clockBoxRefreshTimer = ApplUtils::timerCyclic(this, [this]() { this->clockBoxRefresh(); });
+  }
+
+  void WindowHome::volumeSet(qint8 speakers, qint8 headphones, bool mute)
+  {
+    volume.insert(Parameters::ParametersAudio::OutputType::Speakers, speakers);
+    volume.insert(Parameters::ParametersAudio::OutputType::Headphones, headphones);
+    WindowMain::mute = mute;
+
+    if (state == WindowMain::State::Active)
+    {
+      update(masterVolumePanelRect.toAlignedRect());
+    }
+  }
+
+  void WindowHome::outputSet(Parameters::ParametersAudio::OutputType output)
+  {
+    WindowMain::output = output;
+
+    if (state == WindowMain::State::Active)
+    {
+      update(masterVolumePanelRect.toAlignedRect());
+    }
   }
 
   void WindowHome::paintContent(QPainter &p, const QRect &dirtyRect)
@@ -29,11 +55,16 @@ namespace HMI
     {
       drawTopHeader(p);
     }
+
+    if (dirtyRect.intersects(masterVolumePanelRect.toAlignedRect()))
+    {
+      drawMasterVolumePanel(p);
+    }
   }
 
   void WindowHome::showContent()
   {
-    clockBoxSecond = -1;
+    clockBoxMinute = -1;
     clockBoxRefresh();
     if (clockBoxRefreshTimer != nullptr)
     {
@@ -185,13 +216,243 @@ namespace HMI
                       "STANDBY");
   }
 
+  void WindowHome::drawMasterVolumePanel(QPainter &p)
+  {
+    drawChassisPanel(p, masterVolumePanelRect, 24);
+
+    // MASTER VOLUME section header
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(0x38BDF8));
+    p.drawRoundedRect(QRectF(76, 192, 8, 20), 4, 4);
+
+    QFont secFont("Sans", 13, QFont::Bold);
+    secFont.setLetterSpacing(QFont::AbsoluteSpacing, 2.5);
+    p.setFont(secFont);
+    p.setPen(QColor(0xF1F5F9));
+    p.drawText(QRectF(96, 186, 340, 32), Qt::AlignLeft | Qt::AlignVCenter, "MASTER VOLUME");
+
+    // Gain stage badge (NOMINAL GAIN / HIGH BOOST / OUTPUT MUTED)
+    qint32 vol = volumeGet();
+    QString badgeText = "NOMINAL GAIN";
+    QColor badgeBg(15, 23, 42, 230);
+    QColor badgeBorder(56, 189, 248, 70);
+    QColor badgeFg(0x38BDF8);
+
+    if (muteGet())
+    {
+      badgeText = "OUTPUT MUTED";
+      badgeBg = QColor(76, 5, 25, 190);
+      badgeBorder = QColor(244, 63, 94, 110);
+      badgeFg = QColor(0xFDA4AF);
+    }
+    else if (vol > 0)
+    {
+      badgeText = "HIGH BOOST (+GAIN)";
+      badgeBg = QColor(69, 26, 3, 190);
+      badgeBorder = QColor(245, 158, 11, 110);
+      badgeFg = QColor(0xFCD34D);
+    }
+    else if (vol <= -60)
+    {
+      badgeText = "LOW LEVEL ATTENUATION";
+      badgeBorder = QColor(255, 255, 255, 40);
+      badgeFg = QColor(0x94A3B8);
+    }
+
+    QRectF badgeRect(840, 184, 268, 36);
+    p.setPen(QPen(badgeBorder, 1.0));
+    p.setBrush(badgeBg);
+    p.drawRoundedRect(badgeRect, 8, 8);
+    QFont badgeFont("Monospace", 10, QFont::Bold);
+    p.setFont(badgeFont);
+    p.setPen(badgeFg);
+    p.drawText(badgeRect, Qt::AlignCenter, badgeText);
+
+    // ==================== ROTARY VOLUME DIAL (592, 624) ====================
+    QPointF c(592.0, 624.0);
+    const double R = 232.0;
+
+    // Outer halo ring
+    p.setPen(QPen(QColor(255, 255, 255, 12), 1.5));
+    p.setBrush(Qt::NoBrush);
+    p.drawEllipse(c, 258, 258);
+
+    // 1 dB step tick marks (-80 .. +15)
+    for (qint32 db = -80; db <= 15; ++db)
+    {
+      double ratio = double(db + 80) / 95.0;
+      double deg = 135.0 + ratio * 270.0;
+      double rad = deg * M_PI / 180.0;
+      bool major = (db % 5 == 0);
+      double rIn = major ? 245.0 : 249.0;
+      double rOut = 256.0;
+
+      QColor tickColor = (db > 0) ? QColor(245, 158, 11, 145)
+                                  : (major ? QColor(248, 250, 252, 95) : QColor(248, 250, 252, 38));
+      p.setPen(QPen(tickColor, major ? 2.0 : 1.0));
+      p.drawLine(QPointF(c.x() + rIn * std::cos(rad), c.y() + rIn * std::sin(rad)),
+                 QPointF(c.x() + rOut * std::cos(rad), c.y() + rOut * std::sin(rad)));
+    }
+
+    // Background track arc (270 deg: QPainter start = 225 deg, sweep = -270 deg)
+    QRectF arcRect(c.x() - R, c.y() - R, R * 2.0, R * 2.0);
+    p.setPen(QPen(QColor(255, 255, 255, 20), 14.0, Qt::SolidLine, Qt::RoundCap));
+    p.drawArc(arcRect, 225 * 16, -270 * 16);
+
+    // True angular QConicalGradient (yellow from -30 dB to -10 dB)
+    if (vol > -80)
+    {
+      QConicalGradient conic(c, 225.0);
+      // Qt QConicalGradient runs counter-clockwise (0..1)
+      // Our arc runs clockwise (from 1.0 down to 0.25 across 270 deg)
+      conic.setColorAt(1.000, QColor(0x0284C7)); // -80 dB
+      conic.setColorAt(0.661, QColor(0x38BDF8)); // -37 dB
+      conic.setColorAt(0.605, QColor(0xFACC15)); // -30 dB (yellow start)
+      conic.setColorAt(0.447, QColor(0xFACC15)); // -10 dB (yellow end)
+      conic.setColorAt(0.384, QColor(0xEF4444)); // -2 dB (red start)
+      conic.setColorAt(0.250, QColor(0xDC2626)); // +15 dB
+
+      double sweepRatio = double(vol + 80) / 95.0;
+      qint32 spanAngle16 = -qint32(std::round(sweepRatio * 270.0 * 16.0));
+
+      QPen activePen(QBrush(conic), 14.0, Qt::SolidLine, Qt::RoundCap);
+      p.setOpacity(muteGet() ? 0.25 : 1.0);
+      p.setPen(activePen);
+      p.drawArc(arcRect, 225 * 16, spanAngle16);
+      p.setOpacity(1.0);
+    }
+
+    // 0 dB Unity Gain reference marker
+    double zeroDeg = 135.0 + (80.0 / 95.0) * 270.0;
+    double zeroRad = zeroDeg * M_PI / 180.0;
+    p.setPen(QPen(QColor(0xF59E0B), 2.5, Qt::SolidLine, Qt::RoundCap));
+    p.drawLine(QPointF(c.x() + 217.0 * std::cos(zeroRad), c.y() + 217.0 * std::sin(zeroRad)),
+               QPointF(c.x() + 246.0 * std::cos(zeroRad), c.y() + 246.0 * std::sin(zeroRad)));
+
+    // Inner machined aluminum knob
+    QLinearGradient bezel(c.x(), c.y() - 192, c.x(), c.y() + 192);
+    bezel.setColorAt(0.0, QColor(255, 255, 255, 42));
+    bezel.setColorAt(1.0, QColor(255, 255, 255, 6));
+    p.setPen(Qt::NoPen);
+    p.setBrush(bezel);
+    p.drawEllipse(c, 192, 192);
+
+    QRadialGradient knobBody(c.x() - 35, c.y() - 45, 240);
+    knobBody.setColorAt(0.0, QColor(0x222836));
+    knobBody.setColorAt(0.65, QColor(0x10131A));
+    knobBody.setColorAt(1.0, QColor(0x090B0F));
+    p.setPen(QPen(QColor(255, 255, 255, 24), 1.5));
+    p.setBrush(knobBody);
+    p.drawEllipse(c, 186, 186);
+
+    p.setPen(QPen(QColor(0, 0, 0, 170), 2.0));
+    p.setBrush(Qt::NoBrush);
+    p.drawEllipse(c, 168, 168);
+
+    // Rotary position indicator dot on arc
+    double curDeg = 135.0 + (double(vol + 80) / 95.0) * 270.0;
+    double curRad = curDeg * M_PI / 180.0;
+    QPointF thumb(c.x() + R * std::cos(curRad), c.y() + R * std::sin(curRad));
+    QColor thumbStroke = (vol > -10) ? (vol >= -2 ? QColor(0xEF4444) : QColor(0xF97316))
+                                     : (vol >= -30 ? QColor(0xFACC15) : QColor(0x38BDF8));
+    p.setPen(QPen(thumbStroke, 3.0));
+    p.setBrush(QColor(0xF8FAFC));
+    p.drawEllipse(thumb, 9, 9);
+
+    // Active output pill inside knob center
+    QRectF pill(c.x() - 95, c.y() - 102, 190, 28);
+    p.setPen(QPen(QColor(255, 255, 255, 28), 1.0));
+    p.setBrush(QColor(0, 0, 0, 140));
+    p.drawRoundedRect(pill, 14, 14);
+
+    bool isSpk = (outputGet() == Parameters::ParametersAudio::OutputType::Speakers);
+    p.setPen(Qt::NoPen);
+    p.setBrush(isSpk ? QColor(0xFBBF24) : QColor(0x38BDF8));
+    p.drawEllipse(QPointF(pill.left() + 18, pill.center().y()), 4, 4);
+
+    QFont pillOutFont("Monospace", 9, QFont::Bold);
+    pillOutFont.setLetterSpacing(QFont::AbsoluteSpacing, 1.8);
+    p.setFont(pillOutFont);
+    p.setPen(isSpk ? QColor(0xFCD34D) : QColor(0x7DD3FC));
+    p.drawText(QRectF(pill.left() + 26, pill.top(), pill.width() - 32, pill.height()),
+               Qt::AlignCenter, isSpk ? "SPEAKERS OUT" : "HEADPHONES OUT");
+
+    // Digital volume readout in dB
+    if (muteGet())
+    {
+      QFont muteValFont("Monospace", 48, QFont::Bold);
+      p.setFont(muteValFont);
+      p.setPen(QColor(0xFB7185));
+      p.drawText(QRectF(c.x() - 170, c.y() - 56, 340, 110), Qt::AlignCenter, "MUTED");
+    }
+    else
+    {
+      QFont dbFont("Monospace", 68, QFont::Bold);
+      p.setFont(dbFont);
+      p.setPen(vol > 0 ? QColor(0xFCD34D) : QColor(0xF8FAFC));
+      p.drawText(QRectF(c.x() - 165, c.y() - 62, 255, 118), Qt::AlignRight | Qt::AlignVCenter, formatDb(vol));
+
+      QFont unitFont("Monospace", 22, QFont::Bold);
+      p.setFont(unitFont);
+      p.setPen(QColor(0x94A3B8));
+      p.drawText(QRectF(c.x() + 98, c.y() - 30, 70, 76), Qt::AlignLeft | Qt::AlignVCenter, "dB");
+    }
+
+    // Scale range labels: -80 / 0 dB / +15
+    QFont scaleFont("Monospace", 10, QFont::Bold);
+    p.setFont(scaleFont);
+    p.setPen(QColor(0x64748B));
+    p.drawText(QRectF(c.x() - 120, c.y() + 82, 60, 24), Qt::AlignLeft | Qt::AlignVCenter, "-80");
+    p.setPen(QColor(0x94A3B8));
+    p.drawText(QRectF(c.x() - 35, c.y() + 82, 70, 24), Qt::AlignCenter, "0 dB");
+    p.setPen(QColor(245, 158, 11, 225));
+    p.drawText(QRectF(c.x() + 60, c.y() + 82, 60, 24), Qt::AlignRight | Qt::AlignVCenter, "+15");
+
+    // Bottom buttons: -1 dB, MUTE, +1 dB
+    QRectF rDown = volDownBtnRect;
+    drawTactileButton(p, rDown, 16);
+    p.setPen(QPen(QColor(0x38BDF8), 2.5, Qt::SolidLine, Qt::RoundCap));
+    p.drawLine(QPointF(rDown.center().x() - 62, rDown.center().y()),
+               QPointF(rDown.center().x() - 46, rDown.center().y()));
+    QFont stepFont("Monospace", 14, QFont::Bold);
+    p.setFont(stepFont);
+    p.setPen(QColor(0xF1F5F9));
+    p.drawText(QRectF(rDown.center().x() - 34, rDown.top(), 110, rDown.height()), Qt::AlignLeft | Qt::AlignVCenter, "- 1 dB");
+
+    QRectF rMute = muteBtnRect;
+    drawTactileButton(p, rMute, 16, muteGet(), QColor(244, 63, 94, 190));
+    if (muteGet())
+    {
+      p.setPen(Qt::NoPen);
+      p.setBrush(QColor(76, 5, 25, 110));
+      p.drawRoundedRect(rMute.adjusted(1, 1, -1, -1), 15, 15);
+    }
+    p.setPen(QColor(muteGet() ? 0xFDA4AF : 0xF1F5F9));
+    p.drawText(rMute, Qt::AlignCenter, muteGet() ? "MUTED" : "MUTE");
+
+    QRectF rUp = volUpBtnRect;
+    drawTactileButton(p, rUp, 16);
+    p.setPen(QPen(QColor(0x38BDF8), 2.5, Qt::SolidLine, Qt::RoundCap));
+    double ux = rUp.center().x() - 54;
+    double uy = rUp.center().y();
+    p.drawLine(QPointF(ux - 8, uy), QPointF(ux + 8, uy));
+    p.drawLine(QPointF(ux, uy - 8), QPointF(ux, uy + 8));
+    p.setPen(QColor(0xF1F5F9));
+    p.drawText(QRectF(rUp.center().x() - 34, rUp.top(), 110, rUp.height()), Qt::AlignLeft | Qt::AlignVCenter, "+ 1 dB");
+  }
+
+  QString WindowHome::formatDb(int val) const
+  {
+    return val > 0 ? QString("+%1").arg(val) : QString::number(val);
+  }
+
   void WindowHome::clockBoxRefresh()
   {
     QTime currentTime = QTime::currentTime();
 
-    if (currentTime.second() != clockBoxSecond)
+    if (currentTime.minute() != clockBoxMinute)
     {
-      clockBoxSecond = currentTime.second();
+      clockBoxMinute = currentTime.minute();
       update(clockBox.toAlignedRect());
     }
   }

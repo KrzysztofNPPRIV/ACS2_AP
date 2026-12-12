@@ -31,6 +31,7 @@ namespace Appl
 
           console.reset(new Console{nullptr, argumentGet(Application::ArgumentType::LogPathFolder)});
           hmiManager.reset(new HMI::HMIManager{nullptr});
+          parametersManager.reset(new Parameters::ParametersManager{nullptr});
 
           connect(this,
                   SIGNAL(print(QString)),
@@ -41,6 +42,16 @@ namespace Appl
                   SIGNAL(print(QString)),
                   console.get(),
                   SLOT(print(QString)));
+
+          connect(parametersManager.get(),
+                  SIGNAL(signalVolumePublish(qint8,qint8,bool)),
+                  hmiManager.get(),
+                  SLOT(slotVolumePublish(qint8,qint8,bool)));
+
+          connect(parametersManager.get(),
+                  SIGNAL(signalOutputPublish(Parameters::ParametersAudio::OutputType)),
+                  hmiManager.get(),
+                  SLOT(slotOutputPublish(Parameters::ParametersAudio::OutputType)));
 
           emit print("Application start");
 
@@ -59,7 +70,7 @@ namespace Appl
     return 1;
   }
 
-  QString Application::argumentGet(ArgumentType argumentType) const
+  const QString Application::argumentGet(ArgumentType argumentType) const
   {
     return argument.value(argumentType).text;
   }

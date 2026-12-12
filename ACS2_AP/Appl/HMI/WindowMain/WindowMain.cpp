@@ -1,5 +1,4 @@
 #include "WindowMain.h"
-#include "Appl/ApplUtils/Timer/Timer.h"
 
 #include <QLinearGradient>
 #include <QRadialGradient>
@@ -9,6 +8,7 @@
 
 namespace HMI
 {
+  std::weak_ptr<QPixmap> WindowMain::sharedBackgroundCache{};
 
   const QMap<WindowMain::WindowType, QPair<qint32, qint32>> WindowMain::windowSize =
   {
@@ -19,6 +19,16 @@ namespace HMI
   {
     { WindowMain::WindowType::Window_1920x1200, {0, 0} }
   };
+
+  QMap<Parameters::ParametersAudio::OutputType, qint8> WindowMain::volume =
+  {
+    { Parameters::ParametersAudio::OutputType::Speakers, 0 },
+    { Parameters::ParametersAudio::OutputType::Headphones, 0 }
+  };
+
+  bool WindowMain::mute = false;
+
+  Parameters::ParametersAudio::OutputType WindowMain::output = Parameters::ParametersAudio::OutputType::Speakers;
 
   WindowMain::WindowMain(QWidget *parent,
                          const QString &bmpFolderPath,
@@ -36,6 +46,15 @@ namespace HMI
     setAttribute(Qt::WA_OpaquePaintEvent);
 
     initBackgroundCache();
+
+    hideWindowTimer = ApplUtils::timerCyclic(hideWindowDelay, this, [this]()
+    {
+      hideWindowTimer->stop();
+      if (state == WindowMain::State::Inactive)
+      {
+        hide();
+      }
+    });
   }
 
   void WindowMain::paintEvent(QPaintEvent *event)
@@ -44,7 +63,7 @@ namespace HMI
     p.setRenderHint(QPainter::Antialiasing, true);
     p.setRenderHint(QPainter::TextAntialiasing, true);
 
-    drawBackground(p);
+    drawBackground(p, event->rect());
 
     paintContent(p, event->rect());
   }
@@ -80,14 +99,38 @@ namespace HMI
 
   }
 
+  qint8 WindowMain::volumeGet() const
+  {
+    return volume.value(output);
+  }
+
+  qint8 WindowMain::volumeGet(Parameters::ParametersAudio::OutputType output) const
+  {
+    return volume.value(output);
+  }
+
+  bool WindowMain::muteGet() const
+  {
+    return mute;
+  }
+
+  Parameters::ParametersAudio::OutputType WindowMain::outputGet() const
+  {
+    return output;
+  }
+
   void WindowMain::showWindow()
   {
     if (state != WindowMain::State::Active)
     {
+      if (hideWindowTimer != nullptr)
+      {
+        hideWindowTimer->stop();
+      }
+
       state = WindowMain::State::Active;
-      showContent();
       showFullScreen();
-      //show();
+      showContent();
     }
   }
 
@@ -98,13 +141,10 @@ namespace HMI
       state = WindowMain::State::Inactive;
       hideContent();
 
-      ApplUtils::timerSingleShot(hideWindowDelay, this, [this]()
+      if (hideWindowTimer != nullptr)
       {
-        if (state == WindowMain::State::Inactive)
-        {
-          hide();
-        }
-      });
+        hideWindowTimer->start(hideWindowDelay);
+      }
     }
   }
 
@@ -118,9 +158,9 @@ namespace HMI
     return windowPos.value(windowType);
   }
 
-  void WindowMain::drawBackground(QPainter &p)
+  void WindowMain::drawBackground(QPainter &p, const QRect &dirtyRect)
   {
-    p.drawPixmap(0, 0, backgroundCache);
+    p.drawPixmap(dirtyRect, *backgroundCache, dirtyRect);
   }
 
   void WindowMain::drawChassisPanel(QPainter &p, const QRectF &r, double radius, const QColor &borderColor)
@@ -147,29 +187,36 @@ namespace HMI
 
   void WindowMain::initBackgroundCache()
   {
-    const QSize size(windowSizeGet().first, windowSizeGet().second);
-    const double w = size.width();
-    const double h = size.height();
+    backgroundCache = sharedBackgroundCache.lock();
 
-    backgroundCache = QPixmap(size);
+    if (backgroundCache == nullptr)
+    {
+      const QSize size(windowSizeGet().first, windowSizeGet().second);
+      const double w = size.width();
+      const double h = size.height();
 
-    QPainter cachePainter(&backgroundCache);
-    cachePainter.setRenderHint(QPainter::Antialiasing, true);
+      backgroundCache = std::make_shared<QPixmap>(size);
 
-    QLinearGradient bg(0.0, 0.0, 0.0, h);
-    bg.setColorAt(0.0, QColor(0x101318));
-    bg.setColorAt(1.0, QColor(0x0B0D11));
-    cachePainter.fillRect(QRectF(0.0, 0.0, w, h), bg);
+      QPainter cachePainter(backgroundCache.get());
+      cachePainter.setRenderHint(QPainter::Antialiasing, true);
 
-    QRadialGradient glowLeft(w * (592.0 / 1920.0), h * 0.54, w * (560.0 / 1920.0));
-    glowLeft.setColorAt(0.0, QColor(56, 189, 248, 18));
-    glowLeft.setColorAt(1.0, QColor(56, 189, 248, 0));
-    cachePainter.fillRect(QRectF(0.0, 0.0, w, h), glowLeft);
+      QLinearGradient bg(0.0, 0.0, 0.0, h);
+      bg.setColorAt(0.0, QColor(0x101318));
+      bg.setColorAt(1.0, QColor(0x0B0D11));
+      cachePainter.fillRect(QRectF(0.0, 0.0, w, h), bg);
 
-    QRadialGradient glowRight(w * (1570.0 / 1920.0), h * 0.85, w * (520.0 / 1920.0));
-    glowRight.setColorAt(0.0, QColor(245, 158, 11, 14));
-    glowRight.setColorAt(1.0, QColor(245, 158, 11, 0));
-    cachePainter.fillRect(QRectF(0.0, 0.0, w, h), glowRight);
+      QRadialGradient glowLeft(w * (592.0 / 1920.0), h * 0.54, w * (560.0 / 1920.0));
+      glowLeft.setColorAt(0.0, QColor(56, 189, 248, 18));
+      glowLeft.setColorAt(1.0, QColor(56, 189, 248, 0));
+      cachePainter.fillRect(QRectF(0.0, 0.0, w, h), glowLeft);
+
+      QRadialGradient glowRight(w * (1570.0 / 1920.0), h * 0.85, w * (520.0 / 1920.0));
+      glowRight.setColorAt(0.0, QColor(245, 158, 11, 14));
+      glowRight.setColorAt(1.0, QColor(245, 158, 11, 0));
+      cachePainter.fillRect(QRectF(0.0, 0.0, w, h), glowRight);
+
+      sharedBackgroundCache = backgroundCache;
+    }
   }
 
 }
