@@ -20,4 +20,13 @@ namespace Parameters
                                                                    mute);
                                           emit signalOutputPublish(output); });
   }
+
+  void ParametersAudio::volumeChangeBy(qint32 next)
+  {
+    volume.insert(output, next);
+
+    emit signalVolumePublish(volume.value(ParametersAudio::OutputType::Speakers),
+                             volume.value(ParametersAudio::OutputType::Headphones),
+                             mute);
+  }
 }

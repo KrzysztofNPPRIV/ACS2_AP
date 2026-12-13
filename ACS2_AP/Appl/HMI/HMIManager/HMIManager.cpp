@@ -23,6 +23,11 @@ namespace HMI
 
     windowHome.reset(new WindowHome{nullptr, bmpFolderPath, WindowMain::WindowType::Window_1920x1200});
 
+    connect(windowHome.get(),
+            SIGNAL(signalVolumeChangeBy(qint32)),
+            this,
+            SLOT(slotVolumeChangeBy(qint32)));
+
     state = HMIManager::State::Start;
 
     windowHome->showWindow();
@@ -42,6 +47,11 @@ namespace HMI
     {
       windowHome->outputSet(output);
     }
+  }
+
+  void HMIManager::slotVolumeChangeBy(qint32 next)
+  {
+    emit signalVolumeChangeBy(next);
   }
 
 }

@@ -26,6 +26,9 @@ namespace Parameters
     private slots:
       void slotVolumePublish(qint8 speakers, qint8 headphones, bool mute);
       void slotOutputPublish(ParametersAudio::OutputType output);
+
+    public slots:
+      void slotVolumeChangeBy(qint32 next);
   };
 }
 #endif // PARAMETERSMANAGER_H

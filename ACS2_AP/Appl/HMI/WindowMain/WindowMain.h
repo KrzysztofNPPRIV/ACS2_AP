@@ -39,9 +39,14 @@ namespace HMI
       void mousePressEvent(QMouseEvent * event) override;
       void mouseReleaseEvent(QMouseEvent * event) override;
       void mouseMoveEvent(QMouseEvent * event) override;
+      void wheelEvent(QWheelEvent *event) override;
       virtual void paintContent(QPainter &p, const QRect &dirtyRect);
       virtual void showContent();
       virtual void hideContent();
+      virtual void pressContent(QMouseEvent *event);
+      virtual void releaseContent(QMouseEvent *event);
+      virtual void moveContent(QMouseEvent *event);
+      virtual void wheelContent(QWheelEvent *event);
       qint8 volumeGet() const;
       qint8 volumeGet(Parameters::ParametersAudio::OutputType output) const;
       bool muteGet() const;

@@ -27,4 +27,12 @@ namespace Parameters
   {
     emit signalOutputPublish(output);
   }
+
+  void ParametersManager::slotVolumeChangeBy(qint32 next)
+  {
+    if (parametersAudio != nullptr)
+    {
+      parametersAudio->volumeChangeBy(next);
+    }
+  }
 }

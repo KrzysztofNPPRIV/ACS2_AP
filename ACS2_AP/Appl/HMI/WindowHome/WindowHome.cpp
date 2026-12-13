@@ -6,6 +6,7 @@
 #include <QDateTime>
 #include <QTime>
 #include <cmath>
+#include <QMouseEvent>
 
 namespace HMI
 {
@@ -22,9 +23,13 @@ namespace HMI
   WindowHome::WindowHome(QWidget *parent, const QString &bmpFolderPath, const WindowType windowType)
     : WindowMain{parent, bmpFolderPath, windowType },
       clockBoxMinute{-1},
-      clockBoxRefreshTimer{nullptr}
+      clockBoxRefreshTimer{nullptr},
+      volumeHoldStepDir(0),
+      volumeDraggingDial{false}
   {
     clockBoxRefreshTimer = ApplUtils::timerCyclic(this, [this]() { this->clockBoxRefresh(); });
+    volumeOnHoldDelayTimer = ApplUtils::timerCyclic(this, [this] () { this->volumeOnHoldDelayExpired(); });
+    volumeRepeatTimer = ApplUtils::timerCyclic(this, [this] () { this->volumeRepeatExpired(); });
   }
 
   void WindowHome::volumeSet(qint8 speakers, qint8 headphones, bool mute)
@@ -77,6 +82,109 @@ namespace HMI
     if (clockBoxRefreshTimer != nullptr)
     {
       clockBoxRefreshTimer->stop();
+    }
+
+    if (volumeOnHoldDelayTimer != nullptr)
+    {
+      volumeOnHoldDelayTimer->stop();
+    }
+
+    if (volumeRepeatTimer != nullptr)
+    {
+      volumeRepeatTimer->stop();
+    }
+
+    volumeHoldStepDir = 0;
+    volumeDraggingDial = false;
+  }
+
+  void WindowHome::pressContent(QMouseEvent *event)
+  {
+    QPointF pt = QPointF(event->pos());
+
+    // Rotary volume dial (275 px radius around center 592, 624)
+    QPointF dialCenter(592.0, 624.0);
+    double dist = std::hypot(pt.x() - dialCenter.x(), pt.y() - dialCenter.y());
+    if (dist <= 275.0)
+    {
+      volumeDraggingDial = true;
+      updateVolumeFromPoint(pt);
+      return;
+    }
+
+    // Buttons: -1 dB, MUTE, +1 dB
+    if (volDownBtnRect.contains(pt))
+    {
+      changeVolumeBy(-1);
+      volumeHoldStepDir = -1;
+
+      if (volumeOnHoldDelayTimer != nullptr)
+      {
+        volumeOnHoldDelayTimer->start(volumeOnHoldDelayTime);
+      }
+      return;
+    }
+
+    if (volUpBtnRect.contains(pt)) {
+      changeVolumeBy(1);
+      volumeHoldStepDir = 1;
+
+      if (volumeOnHoldDelayTimer != nullptr)
+      {
+        volumeOnHoldDelayTimer->start(volumeOnHoldDelayTime);
+      }
+      return;
+    }
+  }
+
+  void WindowHome::moveContent(QMouseEvent *event)
+  {
+    QPointF pt = QPointF{event->pos()};
+
+    if (volumeDraggingDial)
+    {
+      updateVolumeFromPoint(pt);
+      return;
+    }
+  }
+
+  void WindowHome::wheelContent(QWheelEvent *event)
+  {
+    if (state == WindowMain::State::Active)
+    {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 0, 0)
+      qint32 delta = event->angleDelta().y();
+#else
+      qint32 delta = event->delta();
+#endif
+
+      if (delta != 0)
+      {
+        changeVolumeBy(delta > 0 ? 1 : -1);
+      }
+    }
+  }
+
+  void WindowHome::releaseContent(QMouseEvent *event)
+  {
+    Q_UNUSED(event)
+
+    volumeDraggingDial = false;
+
+    if (volumeOnHoldDelayTimer != nullptr)
+    {
+      volumeOnHoldDelayTimer->stop();
+    }
+
+    if (volumeRepeatTimer != nullptr)
+    {
+      volumeRepeatTimer->stop();
+    }
+
+    if (volumeHoldStepDir != 0)
+    {
+      volumeHoldStepDir = 0;
+      update(masterVolumePanelRect.toAlignedRect());
     }
   }
 
@@ -409,8 +517,16 @@ namespace HMI
     p.drawText(QRectF(c.x() + 60, c.y() + 82, 60, 24), Qt::AlignRight | Qt::AlignVCenter, "+15");
 
     // Bottom buttons: -1 dB, MUTE, +1 dB
-    QRectF rDown = volDownBtnRect;
-    drawTactileButton(p, rDown, 16);
+
+    const bool downPressed = (volumeHoldStepDir == -1);
+    QRectF rDown = downPressed ? volDownBtnRect.translated(0.0, 1.0) : volDownBtnRect;
+    drawTactileButton(p, rDown, 16, downPressed, QColor(56, 189, 248, 180));
+    if (downPressed)
+    {
+      p.setPen(Qt::NoPen);
+      p.setBrush(QColor(56, 189, 248, 28));
+      p.drawRoundedRect(rDown.adjusted(1, 1, -1, -1), 15, 15);
+    }
     p.setPen(QPen(QColor(0x38BDF8), 2.5, Qt::SolidLine, Qt::RoundCap));
     p.drawLine(QPointF(rDown.center().x() - 62, rDown.center().y()),
                QPointF(rDown.center().x() - 46, rDown.center().y()));
@@ -430,8 +546,15 @@ namespace HMI
     p.setPen(QColor(muteGet() ? 0xFDA4AF : 0xF1F5F9));
     p.drawText(rMute, Qt::AlignCenter, muteGet() ? "MUTED" : "MUTE");
 
-    QRectF rUp = volUpBtnRect;
-    drawTactileButton(p, rUp, 16);
+    const bool upPressed = (volumeHoldStepDir == 1);
+    QRectF rUp = upPressed ? volUpBtnRect.translated(0.0, 1.0) : volUpBtnRect;
+    drawTactileButton(p, rUp, 16, upPressed, QColor(56, 189, 248, 180));
+    if (upPressed)
+    {
+      p.setPen(Qt::NoPen);
+      p.setBrush(QColor(56, 189, 248, 28));
+      p.drawRoundedRect(rUp.adjusted(1, 1, -1, -1), 15, 15);
+    }
     p.setPen(QPen(QColor(0x38BDF8), 2.5, Qt::SolidLine, Qt::RoundCap));
     double ux = rUp.center().x() - 54;
     double uy = rUp.center().y();
@@ -441,7 +564,7 @@ namespace HMI
     p.drawText(QRectF(rUp.center().x() - 34, rUp.top(), 110, rUp.height()), Qt::AlignLeft | Qt::AlignVCenter, "+ 1 dB");
   }
 
-  QString WindowHome::formatDb(int val) const
+  QString WindowHome::formatDb(qint32 val) const
   {
     return val > 0 ? QString("+%1").arg(val) : QString::number(val);
   }
@@ -454,6 +577,57 @@ namespace HMI
     {
       clockBoxMinute = currentTime.minute();
       update(clockBox.toAlignedRect());
+    }
+  }
+
+  void WindowHome::changeVolumeBy(qint32 delta)
+  {
+    qint32 next = qBound(-80, volumeGet() + delta, 15);
+    emit signalVolumeChangeBy(next);
+  }
+
+  void WindowHome::updateVolumeFromPoint(const QPointF &pt)
+  {
+    QPointF center(592.0, 624.0);
+    double dx = pt.x() - center.x();
+    double dy = pt.y() - center.y();
+
+    double deg = std::atan2(dy, dx) * 180.0 / M_PI;
+    if (deg < 0.0) deg += 360.0;
+
+    // Dial range: 135 deg (-80 dB) -> 405 deg (+15 dB), total 270 deg sweep
+    double rel = deg - 135.0;
+    if (rel < 0.0) rel += 360.0;
+
+    if (rel > 270.0) {
+      rel = (rel < 315.0) ? 270.0 : 0.0;
+    }
+
+    double ratio = rel / 270.0;
+    int db = int(std::round(-80.0 + ratio * 95.0));
+    changeVolumeBy(db - volumeGet());
+  }
+
+  void WindowHome::volumeOnHoldDelayExpired()
+  {
+    if (volumeOnHoldDelayTimer != nullptr)
+    {
+      volumeOnHoldDelayTimer->stop();
+      if (volumeHoldStepDir != 0)
+      {
+        if (volumeRepeatTimer != nullptr)
+        {
+          volumeRepeatTimer->start(volumeRepeatTime);
+        }
+      }
+    }
+  }
+
+  void WindowHome::volumeRepeatExpired()
+  {
+    if (volumeRepeatTimer != nullptr)
+    {
+      changeVolumeBy(volumeHoldStepDir);
     }
   }
 

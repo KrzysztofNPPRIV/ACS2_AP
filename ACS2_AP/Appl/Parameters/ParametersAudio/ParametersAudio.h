@@ -20,6 +20,8 @@ namespace Parameters
 
       explicit ParametersAudio(QObject *parent);
 
+      void volumeChangeBy(qint32 next);
+
     private:
       QMap<OutputType, qint8> volume;
       bool mute;

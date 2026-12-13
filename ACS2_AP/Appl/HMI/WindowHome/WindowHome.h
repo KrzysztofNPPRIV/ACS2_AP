@@ -22,14 +22,22 @@ namespace HMI
       void paintContent(QPainter &p, const QRect &dirtyRect) override;
       void showContent() override;
       void hideContent() override;
+      void pressContent(QMouseEvent *event) override;
+      void moveContent(QMouseEvent *event) override;
+      void wheelContent(QWheelEvent *event) override;
+      void releaseContent(QMouseEvent *event) override;
 
     private:
       static constexpr qint32 clockBoxRefreshPeriod = 50;
+      static constexpr qint32 volumeRepeatTime = 25;
+      static constexpr qint32 volumeOnHoldDelayTime = 500 - volumeRepeatTime;
 
       void drawTopHeader(QPainter &p);
       void drawMasterVolumePanel(QPainter &p);
-      QString formatDb(int val) const;
+      QString formatDb(qint32 val) const;
       void clockBoxRefresh();
+      void changeVolumeBy(qint32 delta);
+      void updateVolumeFromPoint(const QPointF &pt);
 
       static const QRectF topHeaderRect;
       static const QRectF audioSettingsBtnRect;
@@ -43,6 +51,17 @@ namespace HMI
 
       qint32 clockBoxMinute;
       ApplUtils::Timer *clockBoxRefreshTimer;
+      qint32 volumeHoldStepDir;
+      ApplUtils::Timer *volumeOnHoldDelayTimer;
+      ApplUtils::Timer *volumeRepeatTimer;
+      bool volumeDraggingDial;
+
+    private slots:
+      void volumeOnHoldDelayExpired();
+      void volumeRepeatExpired();
+
+    signals:
+      void signalVolumeChangeBy(qint32 next);
   };
 }
 #endif // WINDOWHOME_H

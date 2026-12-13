@@ -47,7 +47,7 @@ namespace HMI
 
     initBackgroundCache();
 
-    hideWindowTimer = ApplUtils::timerCyclic(hideWindowDelay, this, [this]()
+    hideWindowTimer = ApplUtils::timerCyclic(this, [this]()
     {
       hideWindowTimer->stop();
       if (state == WindowMain::State::Inactive)
@@ -70,17 +70,22 @@ namespace HMI
 
   void WindowMain::mousePressEvent(QMouseEvent *event)
   {
-    Q_UNUSED(event)
+    pressContent(event);
   }
 
   void WindowMain::mouseReleaseEvent(QMouseEvent *event)
   {
-    Q_UNUSED(event)
+    releaseContent(event);
   }
 
   void WindowMain::mouseMoveEvent(QMouseEvent *event)
   {
-    Q_UNUSED(event)
+    moveContent(event);
+  }
+
+  void WindowMain::wheelEvent(QWheelEvent *event)
+  {
+    wheelContent(event);
   }
 
   void WindowMain::paintContent(QPainter &p, const QRect &dirtyRect)
@@ -97,6 +102,26 @@ namespace HMI
   void WindowMain::hideContent()
   {
 
+  }
+
+  void WindowMain::pressContent(QMouseEvent *event)
+  {
+    Q_UNUSED(event)
+  }
+
+  void WindowMain::releaseContent(QMouseEvent *event)
+  {
+    Q_UNUSED(event)
+  }
+
+  void WindowMain::moveContent(QMouseEvent *event)
+  {
+    Q_UNUSED(event)
+  }
+
+  void WindowMain::wheelContent(QWheelEvent *event)
+  {
+    Q_UNUSED(event)
   }
 
   qint8 WindowMain::volumeGet() const

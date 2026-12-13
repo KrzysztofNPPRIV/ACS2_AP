@@ -53,6 +53,11 @@ namespace Appl
                   hmiManager.get(),
                   SLOT(slotOutputPublish(Parameters::ParametersAudio::OutputType)));
 
+          connect(hmiManager.get(),
+                  SIGNAL(signalVolumeChangeBy(qint32)),
+                  parametersManager.get(),
+                  SLOT(slotVolumeChangeBy(qint32)));
+
           emit print("Application start");
 
           hmiManager->start(argumentGet(Application::ArgumentType::BmpPathFolder));
