@@ -43,4 +43,12 @@ namespace Parameters
       parametersAudio->muteChanged();
     }
   }
+
+  void ParametersManager::slotOutputChanged(ParametersAudio::OutputType output)
+  {
+    if (parametersAudio != nullptr)
+    {
+      parametersAudio->outputChanged(output);
+    }
+  }
 }

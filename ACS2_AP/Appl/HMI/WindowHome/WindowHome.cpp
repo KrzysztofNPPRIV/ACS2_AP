@@ -16,9 +16,12 @@ namespace HMI
   const QRectF WindowHome::standbyBtnRect{1690, 54, 158, 56};
   const QRectF WindowHome::clockBox{755, 54, 410, 56};
   const QRectF WindowHome::masterVolumePanelRect{44, 156, 1096, 1008};
+  const QRectF WindowHome::outputPanelRect{1168, 914, 708, 250};
   const QRectF WindowHome::volDownBtnRect{76, 1054, 332, 78};
   const QRectF WindowHome::muteBtnRect{426, 1054, 332, 78};
   const QRectF WindowHome::volUpBtnRect{776, 1054, 332, 78};
+  const QRectF WindowHome::speakersCardRect{1196, 986, 318, 150};
+  const QRectF WindowHome::headphonesCardRect{1530, 986, 318, 150};
 
   WindowHome::WindowHome(QWidget *parent, const QString &bmpFolderPath, const WindowType windowType)
     : WindowMain{parent, bmpFolderPath, windowType },
@@ -40,7 +43,9 @@ namespace HMI
 
     if (state == WindowMain::State::Active)
     {
-      update(masterVolumePanelRect.toAlignedRect());
+      QRegion dirtyRegion(masterVolumePanelRect.toAlignedRect());
+      dirtyRegion = dirtyRegion.united(outputPanelRect.toAlignedRect());
+      update(dirtyRegion);
     }
   }
 
@@ -50,7 +55,9 @@ namespace HMI
 
     if (state == WindowMain::State::Active)
     {
-      update(masterVolumePanelRect.toAlignedRect());
+      QRegion dirtyRegion(masterVolumePanelRect.toAlignedRect());
+      dirtyRegion = dirtyRegion.united(outputPanelRect.toAlignedRect());
+      update(dirtyRegion);
     }
   }
 
@@ -64,6 +71,11 @@ namespace HMI
     if (dirtyRect.intersects(masterVolumePanelRect.toAlignedRect()))
     {
       drawMasterVolumePanel(p);
+    }
+
+    if (dirtyRect.intersects(outputPanelRect.toAlignedRect()))
+    {
+      drawAudioOutputPanel(p);
     }
   }
 
@@ -132,6 +144,14 @@ namespace HMI
     else if (muteBtnRect.contains(pt))
     {
       emit signalMuteChanged();
+    }
+    else if (speakersCardRect.contains(pt))
+    {
+      emit signalOutputChanged(Parameters::ParametersAudio::OutputType::Speakers);
+    }
+    else if (headphonesCardRect.contains(pt))
+    {
+      emit signalOutputChanged(Parameters::ParametersAudio::OutputType::Headphones);
     }
   }
 
@@ -568,6 +588,91 @@ namespace HMI
     p.drawLine(QPointF(ux, uy - 8), QPointF(ux, uy + 8));
     p.setPen(QColor(0xF1F5F9));
     p.drawText(QRectF(rUp.center().x() - 34, rUp.top(), 110, rUp.height()), Qt::AlignLeft | Qt::AlignVCenter, "+ 1 dB");
+  }
+
+  void WindowHome::drawAudioOutputPanel(QPainter &p)
+  {
+    drawChassisPanel(p, outputPanelRect, 24);
+
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(0xFBBF24));
+    p.drawRoundedRect(QRectF(1196, 944, 8, 20), 4, 4);
+
+    QFont secFont("Sans", 13, QFont::Bold);
+    secFont.setLetterSpacing(QFont::AbsoluteSpacing, 2.4);
+    p.setFont(secFont);
+    p.setPen(QColor(0xF1F5F9));
+    p.drawText(QRectF(1216, 938, 300, 32), Qt::AlignLeft | Qt::AlignVCenter, "AUDIO OUTPUT");
+
+    drawOutputCard(p,
+                   speakersCardRect,
+                   "Speakers",
+                   output == Parameters::ParametersAudio::OutputType::Speakers,
+                   volumeGet(Parameters::ParametersAudio::OutputType::Speakers));
+    drawOutputCard(p,
+                   headphonesCardRect,
+                   "Headphones",
+                   output == Parameters::ParametersAudio::OutputType::Headphones,
+                   volumeGet(Parameters::ParametersAudio::OutputType::Headphones));
+  }
+
+  void WindowHome::drawOutputCard(QPainter &p, const QRectF &r, const QString &title, bool active, qint32 memDb)
+  {
+    if (active)
+    {
+      QLinearGradient ag(r.topLeft(), r.bottomLeft());
+      ag.setColorAt(0.0, QColor(245, 158, 11, 42));
+      ag.setColorAt(1.0, QColor(22, 20, 18, 245));
+      p.setPen(QPen(QColor(245, 158, 11, 215), 1.5));
+      p.setBrush(ag);
+    }
+    else
+    {
+      QLinearGradient ig(r.topLeft(), r.bottomLeft());
+      ig.setColorAt(0.0, QColor(26, 31, 41, 220));
+      ig.setColorAt(1.0, QColor(16, 19, 26, 242));
+      p.setPen(QPen(QColor(255, 255, 255, 18), 1.1));
+      p.setBrush(ig);
+    }
+    p.drawRoundedRect(r, 16, 16);
+
+    QRectF iconBox(r.left() + 20, r.top() + 20, 44, 44);
+    p.setPen(QPen(QColor(255, 255, 255, 26), 1.0));
+    p.setBrush(QColor(0, 0, 0, 115));
+    p.drawRoundedRect(iconBox, 12, 12);
+
+    QColor col = active ? QColor(0xFBBF24) : QColor(0xCBD5E1);
+    p.setPen(QPen(col, 2.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(Qt::NoBrush);
+    QPointF ic = iconBox.center();
+    if (title == "Speakers")
+    {
+      p.drawRoundedRect(QRectF(ic.x() - 7, ic.y() - 10, 14, 20), 2, 2);
+      p.drawEllipse(QPointF(ic.x(), ic.y() + 3), 4, 4);
+      p.drawPoint(QPointF(ic.x(), ic.y() - 5));
+    }
+    else
+    {
+      p.drawArc(QRectF(ic.x() - 9, ic.y() - 9, 18, 18), 0, 180 * 16);
+      p.drawRoundedRect(QRectF(ic.x() - 10, ic.y(), 4, 8), 1.5, 1.5);
+      p.drawRoundedRect(QRectF(ic.x() + 6, ic.y(), 4, 8), 1.5, 1.5);
+    }
+
+    // Output status LED
+    p.setPen(Qt::NoPen);
+    p.setBrush(active ? QColor(0xFBBF24) : QColor(0x334155));
+    p.drawEllipse(QPointF(r.right() - 24, r.top() + 30), 6, 6);
+
+    QFont outFont("Sans", 15, QFont::Bold);
+    p.setFont(outFont);
+    p.setPen(QColor(0xF1F5F9));
+    p.drawText(QRectF(r.left() + 20, r.bottom() - 64, 200, 30), Qt::AlignLeft | Qt::AlignVCenter, title);
+
+    QFont memFont("Monospace", 11, QFont::Bold);
+    p.setFont(memFont);
+    p.setPen(active ? QColor(0xFCD34D) : QColor(0x94A3B8));
+    p.drawText(QRectF(r.right() - 120, r.bottom() - 36, 100, 24), Qt::AlignRight | Qt::AlignVCenter,
+               QString("%1 dB").arg(formatDb(memDb)));
   }
 
   QString WindowHome::formatDb(qint32 val) const

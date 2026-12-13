@@ -22,6 +22,7 @@ namespace Parameters
 
       void volumeChangeBy(qint32 next);
       void muteChanged();
+      void outputChanged(Parameters::ParametersAudio::OutputType output);
 
     private:
       QMap<OutputType, qint8> volume;

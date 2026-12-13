@@ -34,6 +34,8 @@ namespace HMI
 
       void drawTopHeader(QPainter &p);
       void drawMasterVolumePanel(QPainter &p);
+      void drawAudioOutputPanel(QPainter &p);
+      void drawOutputCard(QPainter &p, const QRectF &r, const QString &title, bool active, qint32 memDb);
       QString formatDb(qint32 val) const;
       void clockBoxRefresh();
       void changeVolumeBy(qint32 delta);
@@ -45,9 +47,12 @@ namespace HMI
       static const QRectF standbyBtnRect;
       static const QRectF clockBox;
       static const QRectF masterVolumePanelRect;
+      static const QRectF outputPanelRect;
       static const QRectF volDownBtnRect;
       static const QRectF muteBtnRect;
       static const QRectF volUpBtnRect;
+      static const QRectF speakersCardRect;
+      static const QRectF headphonesCardRect;
 
       qint32 clockBoxMinute;
       ApplUtils::Timer *clockBoxRefreshTimer;
@@ -63,6 +68,7 @@ namespace HMI
     signals:
       void signalVolumeChangeBy(qint32 next);
       void signalMuteChanged();
+      void signalOutputChanged(Parameters::ParametersAudio::OutputType output);
   };
 }
 #endif // WINDOWHOME_H

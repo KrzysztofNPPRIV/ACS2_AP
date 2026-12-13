@@ -30,6 +30,7 @@ namespace Parameters
     public slots:
       void slotVolumeChangeBy(qint32 next);
       void slotMuteChanged();
+      void slotOutputChanged(Parameters::ParametersAudio::OutputType output);
   };
 }
 #endif // PARAMETERSMANAGER_H

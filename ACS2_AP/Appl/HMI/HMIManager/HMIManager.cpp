@@ -33,6 +33,11 @@ namespace HMI
             this,
             SLOT(slotMuteChanged()));
 
+    connect(windowHome.get(),
+            SIGNAL(signalOutputChanged(Parameters::ParametersAudio::OutputType)),
+            this,
+            SLOT(slotOutputChanged(Parameters::ParametersAudio::OutputType)));
+
     state = HMIManager::State::Start;
 
     windowHome->showWindow();
@@ -62,6 +67,11 @@ namespace HMI
   void HMIManager::slotMuteChanged()
   {
     emit signalMuteChanged();
+  }
+
+  void HMIManager::slotOutputChanged(Parameters::ParametersAudio::OutputType output)
+  {
+    emit signalOutputChanged(output);
   }
 
 }

@@ -30,12 +30,14 @@ namespace HMI
       void print(QString text);
       void signalVolumeChangeBy(qint32 next);
       void signalMuteChanged();
+      void signalOutputChanged(Parameters::ParametersAudio::OutputType output);
 
     public slots:
       void slotVolumePublish(qint8 speakers, qint8 headphones, bool mute);
       void slotOutputPublish(Parameters::ParametersAudio::OutputType output);
       void slotVolumeChangeBy(qint32 next);
       void slotMuteChanged();
+      void slotOutputChanged(Parameters::ParametersAudio::OutputType output);
   };
 }
 #endif // HMIMANAGER_H

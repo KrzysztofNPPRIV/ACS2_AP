@@ -43,4 +43,11 @@ namespace Parameters
                              volume.value(ParametersAudio::OutputType::Headphones),
                              mute);
   }
+
+  void ParametersAudio::outputChanged(OutputType output)
+  {
+    this->output = output;
+
+    emit signalOutputPublish(this->output);
+  }
 }
