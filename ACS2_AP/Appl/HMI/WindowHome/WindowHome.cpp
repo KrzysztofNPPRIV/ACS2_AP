@@ -382,10 +382,14 @@ namespace HMI
     p.setBrush(Qt::NoBrush);
     p.drawEllipse(c, 258, 258);
 
+    const double minDb = static_cast<double>(Parameters::ParametersAudio::volumeMin);
+    const double maxDb = static_cast<double>(Parameters::ParametersAudio::volumeMax);
+    const double spanDb = maxDb - minDb;
+
     // 1 dB step tick marks (-80 .. +15)
     for (qint32 db = Parameters::ParametersAudio::volumeMin; db <= Parameters::ParametersAudio::volumeMax; ++db)
     {
-      double ratio = double(db + 80) / 95.0;
+      double ratio = (static_cast<double>(db) - minDb) / spanDb;
       double deg = 135.0 + ratio * 270.0;
       double rad = deg * M_PI / 180.0;
       bool major = (db % 5 == 0);
@@ -407,17 +411,22 @@ namespace HMI
     // True angular QConicalGradient (yellow from -30 dB to -10 dB)
     if (vol > Parameters::ParametersAudio::volumeMin)
     {
+      auto dbToStop = [minDb, spanDb](double targetDb)
+      {
+        return qBound(0.25, 1.0 - 0.75 * ((targetDb - minDb) / spanDb), 1.0);
+      };
+
       QConicalGradient conic(c, 225.0);
       // Qt QConicalGradient runs counter-clockwise (0..1)
       // Our arc runs clockwise (from 1.0 down to 0.25 across 270 deg)
-      conic.setColorAt(1.000, QColor(0x0284C7)); // -80 dB
-      conic.setColorAt(0.661, QColor(0x38BDF8)); // -37 dB
-      conic.setColorAt(0.605, QColor(0xFACC15)); // -30 dB (yellow start)
-      conic.setColorAt(0.447, QColor(0xFACC15)); // -10 dB (yellow end)
-      conic.setColorAt(0.384, QColor(0xEF4444)); // -2 dB (red start)
-      conic.setColorAt(0.250, QColor(0xDC2626)); // +15 dB
+      conic.setColorAt(1.000, QColor(0x0284C7));           // volumeMin
+      conic.setColorAt(dbToStop(-37.0), QColor(0x38BDF8)); // -37 dB
+      conic.setColorAt(dbToStop(-30.0), QColor(0xFACC15)); // -30 dB
+      conic.setColorAt(dbToStop(-10.0), QColor(0xFACC15)); // -10 dB
+      conic.setColorAt(dbToStop(-2.0),  QColor(0xEF4444)); // -2 dB
+      conic.setColorAt(0.250, QColor(0xDC2626));           // volumeMax
 
-      double sweepRatio = double(vol + 80) / 95.0;
+      double sweepRatio = (static_cast<double>(vol) - minDb) / spanDb;
       qint32 spanAngle16 = -qint32(std::round(sweepRatio * 270.0 * 16.0));
 
       QPen activePen(QBrush(conic), 14.0, Qt::SolidLine, Qt::RoundCap);
@@ -428,7 +437,7 @@ namespace HMI
     }
 
     // 0 dB Unity Gain reference marker
-    double zeroDeg = 135.0 + (80.0 / 95.0) * 270.0;
+    double zeroDeg = 135.0 + ((0.0 - minDb) / spanDb) * 270.0;
     double zeroRad = zeroDeg * M_PI / 180.0;
     p.setPen(QPen(QColor(0xF59E0B), 2.5, Qt::SolidLine, Qt::RoundCap));
     p.drawLine(QPointF(c.x() + 217.0 * std::cos(zeroRad), c.y() + 217.0 * std::sin(zeroRad)),
@@ -455,7 +464,7 @@ namespace HMI
     p.drawEllipse(c, 168, 168);
 
     // Rotary position indicator dot on arc
-    double curDeg = 135.0 + (double(vol + 80) / 95.0) * 270.0;
+    double curDeg = 135.0 + ((static_cast<double>(vol) - minDb) / spanDb) * 270.0;
     double curRad = curDeg * M_PI / 180.0;
     QPointF thumb(c.x() + R * std::cos(curRad), c.y() + R * std::sin(curRad));
     QColor thumbStroke = (vol > -10) ? (vol >= -2 ? QColor(0xEF4444) : QColor(0xF97316))
@@ -507,11 +516,11 @@ namespace HMI
     QFont scaleFont("Monospace", 10, QFont::Bold);
     p.setFont(scaleFont);
     p.setPen(QColor(0x64748B));
-    p.drawText(QRectF(c.x() - 120, c.y() + 82, 60, 24), Qt::AlignLeft | Qt::AlignVCenter, QString::number(Parameters::ParametersAudio::volumeMin));
+    p.drawText(QRectF(c.x() - 120, c.y() + 82, 60, 24), Qt::AlignLeft | Qt::AlignVCenter, formatDb(Parameters::ParametersAudio::volumeMin));
     p.setPen(QColor(0x94A3B8));
     p.drawText(QRectF(c.x() - 35, c.y() + 82, 70, 24), Qt::AlignCenter, "0 dB");
     p.setPen(QColor(245, 158, 11, 225));
-    p.drawText(QRectF(c.x() + 60, c.y() + 82, 60, 24), Qt::AlignRight | Qt::AlignVCenter, QString::number(Parameters::ParametersAudio::volumeMax));
+    p.drawText(QRectF(c.x() + 60, c.y() + 82, 60, 24), Qt::AlignRight | Qt::AlignVCenter, formatDb(Parameters::ParametersAudio::volumeMax));
 
     // Bottom buttons: -1 dB, MUTE, +1 dB
 
@@ -592,18 +601,28 @@ namespace HMI
     double dy = pt.y() - center.y();
 
     double deg = std::atan2(dy, dx) * 180.0 / M_PI;
-    if (deg < 0.0) deg += 360.0;
+    if (deg < 0.0)
+    {
+      deg += 360.0;
+    }
 
     // Dial range: 135 deg (-80 dB) -> 405 deg (+15 dB), total 270 deg sweep
     double rel = deg - 135.0;
-    if (rel < 0.0) rel += 360.0;
+    if (rel < 0.0)
+    {
+      rel += 360.0;
+    }
 
-    if (rel > 270.0) {
+    if (rel > 270.0)
+    {
       rel = (rel < 315.0) ? 270.0 : 0.0;
     }
 
+    const double minDb = static_cast<double>(Parameters::ParametersAudio::volumeMin);
+    const double spanDb = static_cast<double>(Parameters::ParametersAudio::volumeMax) - minDb;
+
     double ratio = rel / 270.0;
-    int db = int(std::round(static_cast<float>(Parameters::ParametersAudio::volumeMin) + ratio * 95.0));
+    qint32 db = static_cast<qint32>(std::round(minDb + ratio * spanDb));
     changeVolumeBy(db - volumeGet());
   }
 
