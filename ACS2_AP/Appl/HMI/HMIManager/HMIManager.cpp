@@ -28,6 +28,11 @@ namespace HMI
             this,
             SLOT(slotVolumeChangeBy(qint32)));
 
+    connect(windowHome.get(),
+            SIGNAL(signalMuteChanged()),
+            this,
+            SLOT(slotMuteChanged()));
+
     state = HMIManager::State::Start;
 
     windowHome->showWindow();
@@ -52,6 +57,11 @@ namespace HMI
   void HMIManager::slotVolumeChangeBy(qint32 next)
   {
     emit signalVolumeChangeBy(next);
+  }
+
+  void HMIManager::slotMuteChanged()
+  {
+    emit signalMuteChanged();
   }
 
 }

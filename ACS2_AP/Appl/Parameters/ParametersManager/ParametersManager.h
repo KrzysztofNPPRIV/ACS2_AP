@@ -29,6 +29,7 @@ namespace Parameters
 
     public slots:
       void slotVolumeChangeBy(qint32 next);
+      void slotMuteChanged();
   };
 }
 #endif // PARAMETERSMANAGER_H

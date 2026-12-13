@@ -25,6 +25,20 @@ namespace Parameters
   {
     volume.insert(output, next);
 
+    if (mute && next > volumeMin)
+    {
+      mute = false;
+    }
+
+    emit signalVolumePublish(volume.value(ParametersAudio::OutputType::Speakers),
+                             volume.value(ParametersAudio::OutputType::Headphones),
+                             mute);
+  }
+
+  void ParametersAudio::muteChanged()
+  {
+    mute = !mute;
+
     emit signalVolumePublish(volume.value(ParametersAudio::OutputType::Speakers),
                              volume.value(ParametersAudio::OutputType::Headphones),
                              mute);

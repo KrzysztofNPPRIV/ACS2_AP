@@ -58,6 +58,11 @@ namespace Appl
                   parametersManager.get(),
                   SLOT(slotVolumeChangeBy(qint32)));
 
+          connect(hmiManager.get(),
+                  SIGNAL(signalMuteChanged()),
+                  parametersManager.get(),
+                  SLOT(slotMuteChanged()));
+
           emit print("Application start");
 
           hmiManager->start(argumentGet(Application::ArgumentType::BmpPathFolder));

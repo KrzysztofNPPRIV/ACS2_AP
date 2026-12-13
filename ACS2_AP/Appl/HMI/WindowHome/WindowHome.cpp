@@ -102,18 +102,14 @@ namespace HMI
   {
     QPointF pt = QPointF(event->pos());
 
-    // Rotary volume dial (275 px radius around center 592, 624)
     QPointF dialCenter(592.0, 624.0);
     double dist = std::hypot(pt.x() - dialCenter.x(), pt.y() - dialCenter.y());
     if (dist <= 275.0)
     {
       volumeDraggingDial = true;
       updateVolumeFromPoint(pt);
-      return;
     }
-
-    // Buttons: -1 dB, MUTE, +1 dB
-    if (volDownBtnRect.contains(pt))
+    else if (volDownBtnRect.contains(pt))
     {
       changeVolumeBy(-1);
       volumeHoldStepDir = -1;
@@ -122,10 +118,9 @@ namespace HMI
       {
         volumeOnHoldDelayTimer->start(volumeOnHoldDelayTime);
       }
-      return;
     }
-
-    if (volUpBtnRect.contains(pt)) {
+    else if (volUpBtnRect.contains(pt))
+    {
       changeVolumeBy(1);
       volumeHoldStepDir = 1;
 
@@ -133,7 +128,10 @@ namespace HMI
       {
         volumeOnHoldDelayTimer->start(volumeOnHoldDelayTime);
       }
-      return;
+    }
+    else if (muteBtnRect.contains(pt))
+    {
+      emit signalMuteChanged();
     }
   }
 
@@ -144,7 +142,6 @@ namespace HMI
     if (volumeDraggingDial)
     {
       updateVolumeFromPoint(pt);
-      return;
     }
   }
 
@@ -386,7 +383,7 @@ namespace HMI
     p.drawEllipse(c, 258, 258);
 
     // 1 dB step tick marks (-80 .. +15)
-    for (qint32 db = -80; db <= 15; ++db)
+    for (qint32 db = Parameters::ParametersAudio::volumeMin; db <= Parameters::ParametersAudio::volumeMax; ++db)
     {
       double ratio = double(db + 80) / 95.0;
       double deg = 135.0 + ratio * 270.0;
@@ -408,7 +405,7 @@ namespace HMI
     p.drawArc(arcRect, 225 * 16, -270 * 16);
 
     // True angular QConicalGradient (yellow from -30 dB to -10 dB)
-    if (vol > -80)
+    if (vol > Parameters::ParametersAudio::volumeMin)
     {
       QConicalGradient conic(c, 225.0);
       // Qt QConicalGradient runs counter-clockwise (0..1)
@@ -510,11 +507,11 @@ namespace HMI
     QFont scaleFont("Monospace", 10, QFont::Bold);
     p.setFont(scaleFont);
     p.setPen(QColor(0x64748B));
-    p.drawText(QRectF(c.x() - 120, c.y() + 82, 60, 24), Qt::AlignLeft | Qt::AlignVCenter, "-80");
+    p.drawText(QRectF(c.x() - 120, c.y() + 82, 60, 24), Qt::AlignLeft | Qt::AlignVCenter, QString::number(Parameters::ParametersAudio::volumeMin));
     p.setPen(QColor(0x94A3B8));
     p.drawText(QRectF(c.x() - 35, c.y() + 82, 70, 24), Qt::AlignCenter, "0 dB");
     p.setPen(QColor(245, 158, 11, 225));
-    p.drawText(QRectF(c.x() + 60, c.y() + 82, 60, 24), Qt::AlignRight | Qt::AlignVCenter, "+15");
+    p.drawText(QRectF(c.x() + 60, c.y() + 82, 60, 24), Qt::AlignRight | Qt::AlignVCenter, QString::number(Parameters::ParametersAudio::volumeMax));
 
     // Bottom buttons: -1 dB, MUTE, +1 dB
 
@@ -582,7 +579,9 @@ namespace HMI
 
   void WindowHome::changeVolumeBy(qint32 delta)
   {
-    qint32 next = qBound(-80, volumeGet() + delta, 15);
+    qint32 next = qBound(static_cast<qint32>(Parameters::ParametersAudio::volumeMin),
+                         volumeGet() + delta,
+                         static_cast<qint32>(Parameters::ParametersAudio::volumeMax));
     emit signalVolumeChangeBy(next);
   }
 
@@ -604,7 +603,7 @@ namespace HMI
     }
 
     double ratio = rel / 270.0;
-    int db = int(std::round(-80.0 + ratio * 95.0));
+    int db = int(std::round(static_cast<float>(Parameters::ParametersAudio::volumeMin) + ratio * 95.0));
     changeVolumeBy(db - volumeGet());
   }
 

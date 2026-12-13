@@ -62,6 +62,7 @@ namespace HMI
 
     signals:
       void signalVolumeChangeBy(qint32 next);
+      void signalMuteChanged();
   };
 }
 #endif // WINDOWHOME_H

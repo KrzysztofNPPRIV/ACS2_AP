@@ -35,4 +35,12 @@ namespace Parameters
       parametersAudio->volumeChangeBy(next);
     }
   }
+
+  void ParametersManager::slotMuteChanged()
+  {
+    if (parametersAudio != nullptr)
+    {
+      parametersAudio->muteChanged();
+    }
+  }
 }
