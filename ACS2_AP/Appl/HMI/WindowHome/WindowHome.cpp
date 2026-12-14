@@ -186,10 +186,7 @@ namespace HMI
       {
         if (inputCardRect(i).contains(pt))
         {
-          if (input != static_cast<Parameters::ParametersAudio::InputType>(i))
-          {
-            emit signalInputChanged(static_cast<Parameters::ParametersAudio::InputType>(i));
-          }
+          emit signalInputChanged(static_cast<Parameters::ParametersAudio::InputType>(i));
           return;
         }
       }
