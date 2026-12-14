@@ -63,6 +63,7 @@ namespace HMI
       static QMap<Parameters::ParametersAudio::OutputType, qint8> volume;
       static bool mute;
       static Parameters::ParametersAudio::OutputType output;
+      static Parameters::ParametersAudio::InputType input;
       State state;
 
     private:

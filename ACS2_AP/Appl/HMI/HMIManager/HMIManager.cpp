@@ -38,6 +38,11 @@ namespace HMI
             this,
             SLOT(slotOutputChanged(Parameters::ParametersAudio::OutputType)));
 
+    connect(windowHome.get(),
+            SIGNAL(signalInputChanged(Parameters::ParametersAudio::InputType)),
+            this,
+            SLOT(slotInputChanged(Parameters::ParametersAudio::InputType)));
+
     state = HMIManager::State::Start;
 
     windowHome->showWindow();
@@ -59,6 +64,14 @@ namespace HMI
     }
   }
 
+  void HMIManager::slotInputPublish(Parameters::ParametersAudio::InputType input)
+  {
+    if (windowHome != nullptr)
+    {
+      windowHome->inputSet(input);
+    }
+  }
+
   void HMIManager::slotVolumeChangeBy(qint32 next)
   {
     emit signalVolumeChangeBy(next);
@@ -72,6 +85,11 @@ namespace HMI
   void HMIManager::slotOutputChanged(Parameters::ParametersAudio::OutputType output)
   {
     emit signalOutputChanged(output);
+  }
+
+  void HMIManager::slotInputChanged(Parameters::ParametersAudio::InputType input)
+  {
+    emit signalInputChanged(input);
   }
 
 }

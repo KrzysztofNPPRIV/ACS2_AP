@@ -16,6 +16,11 @@ namespace Parameters
             SIGNAL(signalOutputPublish(ParametersAudio::OutputType)),
             this,
             SLOT(slotOutputPublish(ParametersAudio::OutputType)));
+
+    connect(parametersAudio.get(),
+            SIGNAL(signalInputPublish(ParametersAudio::InputType)),
+            this,
+            SLOT(slotInputPublish(ParametersAudio::InputType)));
   }
 
   void ParametersManager::slotVolumePublish(qint8 speakers, qint8 headphones, bool mute)
@@ -26,6 +31,11 @@ namespace Parameters
   void ParametersManager::slotOutputPublish(ParametersAudio::OutputType output)
   {
     emit signalOutputPublish(output);
+  }
+
+  void ParametersManager::slotInputPublish(ParametersAudio::InputType input)
+  {
+    emit signalInputPublish(input);
   }
 
   void ParametersManager::slotVolumeChangeBy(qint32 next)
@@ -49,6 +59,14 @@ namespace Parameters
     if (parametersAudio != nullptr)
     {
       parametersAudio->outputChanged(output);
+    }
+  }
+
+  void ParametersManager::slotInputChanged(ParametersAudio::InputType input)
+  {
+    if (parametersAudio != nullptr)
+    {
+      parametersAudio->inputChanged(input);
     }
   }
 }

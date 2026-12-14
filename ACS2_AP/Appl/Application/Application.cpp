@@ -31,6 +31,7 @@ namespace Appl
 
           console.reset(new Console{nullptr, argumentGet(Application::ArgumentType::LogPathFolder)});
           hmiManager.reset(new HMI::HMIManager{nullptr});
+          hmiManager->start(argumentGet(Application::ArgumentType::BmpPathFolder));
           parametersManager.reset(new Parameters::ParametersManager{nullptr});
 
           connect(this,
@@ -53,6 +54,11 @@ namespace Appl
                   hmiManager.get(),
                   SLOT(slotOutputPublish(Parameters::ParametersAudio::OutputType)));
 
+          connect(parametersManager.get(),
+                  SIGNAL(signalInputPublish(Parameters::ParametersAudio::InputType)),
+                  hmiManager.get(),
+                  SLOT(slotInputPublish(Parameters::ParametersAudio::InputType)));
+
           connect(hmiManager.get(),
                   SIGNAL(signalVolumeChangeBy(qint32)),
                   parametersManager.get(),
@@ -68,9 +74,12 @@ namespace Appl
                   parametersManager.get(),
                   SLOT(slotOutputChanged(Parameters::ParametersAudio::OutputType)));
 
-          emit print("Application start");
+          connect(hmiManager.get(),
+                  SIGNAL(signalInputChanged(Parameters::ParametersAudio::InputType)),
+                  parametersManager.get(),
+                  SLOT(slotInputChanged(Parameters::ParametersAudio::InputType)));
 
-          hmiManager->start(argumentGet(Application::ArgumentType::BmpPathFolder));
+          emit print("Application start");
 
           return appl->exec();
         }

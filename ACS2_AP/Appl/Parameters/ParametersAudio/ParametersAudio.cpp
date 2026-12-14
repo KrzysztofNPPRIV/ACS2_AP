@@ -11,14 +11,16 @@ namespace Parameters
         { ParametersAudio::OutputType::Headphones, volumeInit }
       },
     mute{false},
-    output{ParametersAudio::OutputType::Speakers}
+    output{ParametersAudio::OutputType::Speakers},
+    input{ParametersAudio::InputType::TV}
   {
     ApplUtils::timerSingleShot(10,
                                this,
                                [this]() { emit signalVolumePublish(volume.value(ParametersAudio::OutputType::Speakers),
                                                                    volume.value(ParametersAudio::OutputType::Headphones),
                                                                    mute);
-                                          emit signalOutputPublish(output); });
+                                          emit signalOutputPublish(output);
+                                          emit signalInputPublish(input); });
   }
 
   void ParametersAudio::volumeChangeBy(qint32 next)
@@ -49,5 +51,12 @@ namespace Parameters
     this->output = output;
 
     emit signalOutputPublish(this->output);
+  }
+
+  void ParametersAudio::inputChanged(InputType input)
+  {
+    this->input = input;
+
+    emit signalInputPublish(input);
   }
 }

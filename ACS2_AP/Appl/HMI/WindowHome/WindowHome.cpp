@@ -7,6 +7,7 @@
 #include <QTime>
 #include <cmath>
 #include <QMouseEvent>
+#include <QPainterPath>
 
 namespace HMI
 {
@@ -17,11 +18,21 @@ namespace HMI
   const QRectF WindowHome::clockBox{755, 54, 410, 56};
   const QRectF WindowHome::masterVolumePanelRect{44, 156, 1096, 1008};
   const QRectF WindowHome::outputPanelRect{1168, 914, 708, 250};
+  const QRectF WindowHome::inputPanelRect{1168, 156, 708, 730};
   const QRectF WindowHome::volDownBtnRect{76, 1054, 332, 78};
   const QRectF WindowHome::muteBtnRect{426, 1054, 332, 78};
   const QRectF WindowHome::volUpBtnRect{776, 1054, 332, 78};
   const QRectF WindowHome::speakersCardRect{1196, 986, 318, 150};
   const QRectF WindowHome::headphonesCardRect{1530, 986, 318, 150};
+
+  const QMap<Parameters::ParametersAudio::InputType, QString> WindowHome::inputName =
+  {
+    { Parameters::ParametersAudio::InputType::TV,         "TV" },
+    { Parameters::ParametersAudio::InputType::Spotify,    "Spotify" },
+    { Parameters::ParametersAudio::InputType::CD,         "CD" },
+    { Parameters::ParametersAudio::InputType::Bluetooth,  "Bluetooth" },
+    { Parameters::ParametersAudio::InputType::PC,         "PC" }
+  };
 
   WindowHome::WindowHome(QWidget *parent, const QString &bmpFolderPath, const WindowType windowType)
     : WindowMain{parent, bmpFolderPath, windowType },
@@ -61,6 +72,16 @@ namespace HMI
     }
   }
 
+  void WindowHome::inputSet(Parameters::ParametersAudio::InputType input)
+  {
+    WindowMain::input = input;
+
+    if (state == WindowMain::State::Active)
+    {
+      update(inputPanelRect.toAlignedRect());
+    }
+  }
+
   void WindowHome::paintContent(QPainter &p, const QRect &dirtyRect)
   {
     if (dirtyRect.intersects(topHeaderRect.toAlignedRect()))
@@ -76,6 +97,11 @@ namespace HMI
     if (dirtyRect.intersects(outputPanelRect.toAlignedRect()))
     {
       drawAudioOutputPanel(p);
+    }
+
+    if (dirtyRect.intersects(inputPanelRect.toAlignedRect()))
+    {
+      drawInputSourcePanel(p);
     }
   }
 
@@ -152,6 +178,21 @@ namespace HMI
     else if (headphonesCardRect.contains(pt))
     {
       emit signalOutputChanged(Parameters::ParametersAudio::OutputType::Headphones);
+    }
+    else
+    {
+      // Input Source cards
+      for (qint32 i = 0; i < static_cast<qint32>(Parameters::ParametersAudio::InputType::End); ++i)
+      {
+        if (inputCardRect(i).contains(pt))
+        {
+          if (input != static_cast<Parameters::ParametersAudio::InputType>(i))
+          {
+            emit signalInputChanged(static_cast<Parameters::ParametersAudio::InputType>(i));
+          }
+          return;
+        }
+      }
     }
   }
 
@@ -673,6 +714,134 @@ namespace HMI
     p.setPen(active ? QColor(0xFCD34D) : QColor(0x94A3B8));
     p.drawText(QRectF(r.right() - 120, r.bottom() - 36, 100, 24), Qt::AlignRight | Qt::AlignVCenter,
                QString("%1 dB").arg(formatDb(memDb)));
+  }
+
+  void WindowHome::drawInputSourcePanel(QPainter &p)
+  {
+    drawChassisPanel(p, inputPanelRect, 24);
+
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(0x38BDF8));
+    p.drawRoundedRect(QRectF(1196, 188, 8, 20), 4, 4);
+
+    QFont secFont("Sans", 13, QFont::Bold);
+    secFont.setLetterSpacing(QFont::AbsoluteSpacing, 2.4);
+    p.setFont(secFont);
+    p.setPen(QColor(0xF1F5F9));
+    p.drawText(QRectF(1216, 182, 300, 32), Qt::AlignLeft | Qt::AlignVCenter, "INPUT SOURCE");
+
+    QFont analogFont("Monospace", 10, QFont::Bold);
+    p.setFont(analogFont);
+    p.setPen(QColor(0x94A3B8));
+    p.drawText(QRectF(1720, 182, 128, 32), Qt::AlignRight | Qt::AlignVCenter, "ANALOG");
+
+    for (auto iter = inputName.begin(); iter != inputName.end(); ++iter)
+    {
+      bool active = (iter.key() == input);
+      QRectF r = inputCardRect(static_cast<qint32>(iter.key()));
+
+      if (active)
+      {
+        QLinearGradient ag(r.topLeft(), r.topRight());
+        ag.setColorAt(0.0, QColor(56, 189, 248, 42));
+        ag.setColorAt(0.55, QColor(20, 26, 36, 245));
+        ag.setColorAt(1.0, QColor(16, 19, 26, 245));
+        p.setPen(QPen(QColor(56, 189, 248, 215), 1.5));
+        p.setBrush(ag);
+      }
+      else
+      {
+        QLinearGradient ig(r.topLeft(), r.bottomLeft());
+        ig.setColorAt(0.0, QColor(26, 31, 41, 220));
+        ig.setColorAt(1.0, QColor(16, 19, 26, 242));
+        p.setPen(QPen(QColor(255, 255, 255, 18), 1.1));
+        p.setBrush(ig);
+      }
+      p.drawRoundedRect(r, 16, 16);
+
+      // Source pictogram
+      QRectF iconBox(r.left() + 24, r.center().y() - 26, 52, 52);
+      p.setPen(QPen(QColor(255, 255, 255, 26), 1.0));
+      p.setBrush(QColor(0, 0, 0, 115));
+      p.drawRoundedRect(iconBox, 12, 12);
+
+      drawInputPictogram(p, iter.value(), iconBox.center(), active ? QColor(0x38BDF8) : QColor(0xCBD5E1));
+
+      // Source name + AUX1..AUX5
+      QFont titleFont("Sans", 15, QFont::Bold);
+      p.setFont(titleFont);
+      p.setPen(QColor(0xF1F5F9));
+      p.drawText(QRectF(iconBox.right() + 20, r.top() + 24, 260, 32), Qt::AlignLeft | Qt::AlignVCenter, iter.value());
+
+      QFont auxFont("Monospace", 10, QFont::Normal);
+      p.setFont(auxFont);
+      p.setPen(QColor(0x94A3B8));
+      p.drawText(QRectF(iconBox.right() + 20, r.top() + 58, 200, 24), Qt::AlignLeft | Qt::AlignVCenter, "AUX" + QString::number(static_cast<qint32>(iter.key()) + 1));
+
+      if (active)
+      {
+        QRectF actPill(r.right() - 122, r.center().y() - 13, 74, 26);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(14, 165, 233, 52));
+        p.drawRoundedRect(actPill, 6, 6);
+        QFont actFont("Monospace", 9, QFont::Bold);
+        p.setFont(actFont);
+        p.setPen(QColor(0x7DD3FC));
+        p.drawText(actPill, Qt::AlignCenter, "ACTIVE");
+      }
+
+      // Status LED indicator
+      p.setPen(Qt::NoPen);
+      p.setBrush(active ? QColor(0x38BDF8) : QColor(0x334155));
+      p.drawEllipse(QPointF(r.right() - 28, r.center().y()), 6, 6);
+    }
+  }
+
+  void WindowHome::drawInputPictogram(QPainter &p, const QString &name, const QPointF &c, const QColor &col)
+  {
+    p.setPen(QPen(col, 2.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(Qt::NoBrush);
+
+    if (name == "TV")
+    {
+      p.drawRoundedRect(QRectF(c.x() - 11, c.y() - 9, 22, 14), 2, 2);
+      p.drawLine(QPointF(c.x() - 5, c.y() + 9), QPointF(c.x() + 5, c.y() + 9));
+      p.drawLine(QPointF(c.x(), c.y() + 5), QPointF(c.x(), c.y() + 9));
+    }
+    else if (name == "Spotify")
+    {
+      p.drawEllipse(c, 11, 11);
+      p.drawArc(QRectF(c.x() - 7, c.y() - 5, 14, 8), 30 * 16, 120 * 16);
+      p.drawArc(QRectF(c.x() - 6, c.y() - 1, 12, 7), 30 * 16, 120 * 16);
+      p.drawArc(QRectF(c.x() - 5, c.y() + 3, 10, 6), 30 * 16, 120 * 16);
+    }
+    else if (name == "CD")
+    {
+      p.drawEllipse(c, 11, 11);
+      p.drawEllipse(c, 3.5, 3.5);
+    }
+    else if (name == "Bluetooth")
+    {
+      QPainterPath bt;
+      bt.moveTo(c.x() - 5, c.y() - 6);
+      bt.lineTo(c.x() + 5, c.y() + 5);
+      bt.lineTo(c.x(), c.y() + 11);
+      bt.lineTo(c.x(), c.y() - 11);
+      bt.lineTo(c.x() + 5, c.y() - 5);
+      bt.lineTo(c.x() - 5, c.y() + 6);
+      p.drawPath(bt);
+    }
+    else if (name == "PC")
+    {
+      p.drawRoundedRect(QRectF(c.x() - 10, c.y() - 8, 20, 13), 2, 2);
+      p.drawLine(QPointF(c.x() - 11, c.y() + 9), QPointF(c.x() + 11, c.y() + 9));
+    }
+  }
+
+  QRectF WindowHome::inputCardRect(qint32 idx) const
+  {
+    double y = 236.0 + idx * (110.0 + 13.0);
+    return QRectF(1196, y, 652, 110);
   }
 
   QString WindowHome::formatDb(qint32 val) const

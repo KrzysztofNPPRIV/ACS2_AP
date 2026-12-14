@@ -17,6 +17,7 @@ namespace HMI
 
       void volumeSet(qint8 speakers, qint8 headphones, bool mute);
       void outputSet(Parameters::ParametersAudio::OutputType output);
+      void inputSet(Parameters::ParametersAudio::InputType input);
 
     protected:
       void paintContent(QPainter &p, const QRect &dirtyRect) override;
@@ -36,6 +37,9 @@ namespace HMI
       void drawMasterVolumePanel(QPainter &p);
       void drawAudioOutputPanel(QPainter &p);
       void drawOutputCard(QPainter &p, const QRectF &r, const QString &title, bool active, qint32 memDb);
+      void drawInputSourcePanel(QPainter &p);
+      void drawInputPictogram(QPainter &p, const QString &name, const QPointF &c, const QColor &col);
+      QRectF inputCardRect(qint32 idx) const;
       QString formatDb(qint32 val) const;
       void clockBoxRefresh();
       void changeVolumeBy(qint32 delta);
@@ -48,11 +52,13 @@ namespace HMI
       static const QRectF clockBox;
       static const QRectF masterVolumePanelRect;
       static const QRectF outputPanelRect;
+      static const QRectF inputPanelRect;
       static const QRectF volDownBtnRect;
       static const QRectF muteBtnRect;
       static const QRectF volUpBtnRect;
       static const QRectF speakersCardRect;
       static const QRectF headphonesCardRect;
+      static const QMap<Parameters::ParametersAudio::InputType, QString> inputName;
 
       qint32 clockBoxMinute;
       ApplUtils::Timer *clockBoxRefreshTimer;
@@ -69,6 +75,7 @@ namespace HMI
       void signalVolumeChangeBy(qint32 next);
       void signalMuteChanged();
       void signalOutputChanged(Parameters::ParametersAudio::OutputType output);
+      void signalInputChanged(Parameters::ParametersAudio::InputType input);
   };
 }
 #endif // WINDOWHOME_H

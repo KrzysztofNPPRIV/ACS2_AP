@@ -29,6 +29,7 @@ namespace HMI
   bool WindowMain::mute = false;
 
   Parameters::ParametersAudio::OutputType WindowMain::output = Parameters::ParametersAudio::OutputType::Speakers;
+  Parameters::ParametersAudio::InputType WindowMain::input = Parameters::ParametersAudio::InputType::TV;
 
   WindowMain::WindowMain(QWidget *parent,
                          const QString &bmpFolderPath,
